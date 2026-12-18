@@ -1,56 +1,43 @@
-# Site Teduc
+# Site institucional da Teduc
 
-Site institucional da Teduc — Ecossistema de Educação e Tecnologia.
-HTML, CSS e JavaScript sem dependências: nada para instalar, nada para compilar.
-
-## Como publicar
-
-O site é estático. A raiz do repositório já é a pasta a publicar.
-
-- **Vercel / Netlify** — importe o repositório, sem comando de build, com a raiz como
-  diretório de saída. O `vercel.json` já define cache dos assets, cabeçalhos de segurança
-  e o redirecionamento das rotas internas para o `index.html`.
-- **GitHub Pages** — ative Pages na branch `main`, pasta `/ (root)`.
-- **Servidor próprio** — copie todos os arquivos para a pasta pública.
-
-Para ver localmente:
-
-    python3 -m http.server 8000
+Site de uma página, em HTML, CSS e JavaScript sem dependências e sem build. Para publicar, basta servir esta pasta.
 
 ## Estrutura
 
-    index.html              página única, com as rotas internas em #/
-    assets/css/site.css     estilos
-    assets/js/              scripts, divididos por responsabilidade
-      i18n-keys.js            chaves em português
-      i18n-en.js              traduções em inglês
-      i18n-es.js              traduções em espanhol
-      i18n-fr.js              traduções em francês
-      i18n-build.js           monta o dicionário
-      i18n-core.js            detecção de idioma e tradução em tempo real
-      pages-*.js              conteúdo das páginas internas
-      app-*.js                comportamento (rolagem, rotas, menu, ciclo)
-    assets/clientes/        logos das empresas
-    assets/logo/            logo e favicons
-    assets/og/              imagens de compartilhamento (pt, en, es, fr)
-    en/ es/ fr/             cartao de compartilhamento no idioma, redireciona para /
-    fonte/                  arquivo de origem e script de geração
+```
+index.html              a página inteira: conteúdo, estilos, roteamento e traduções
+assets/
+  iara.css              estilos da assistente IAra
+  iara.js               motor da IAra: roteiro, base de conhecimento e camada de modelo
+  iara-avatar.webp      retrato da assistente
+  og-teduc.png          imagem de compartilhamento
+  lideranca.jpg         foto da página Sobre
+  logo-*.png            organizações da seção "Empresas que constroem com a Teduc"
+  teduc-lockup-*.png    variações do logotipo usadas pelo seletor da marca
+```
+
+Nenhum arquivo depende de servidor, banco de dados ou processo de build. As fontes vêm do Google Fonts; o restante é local.
+
+## Publicação
+
+Qualquer hospedagem de arquivos estáticos serve. Na Vercel, importar o repositório e publicar sem configuração: não há framework a detectar nem comando de build.
+
+Depois de publicar em um endereço definitivo, conferir em `index.html` a meta `og:image`, que aponta para `https://teduc.com.br/assets/og-teduc.png`. Ela precisa ser absoluta para que a prévia apareça no WhatsApp e em outros aplicativos de mensagem.
 
 ## Idiomas
 
-Português do Brasil é o padrão. O site segue o idioma do navegador (português,
-espanhol, inglês ou francês) e abre em inglês para os demais. A escolha manual do
-visitante é guardada no navegador e tem prioridade. Robôs de prévia de link recebem
-sempre português. As páginas de Privacidade, Cookies, Acessibilidade e Termos de uso
-são publicadas em português nos quatro idiomas, com uma nota indicando isso.
+Português é o idioma de referência. Inglês, espanhol e francês são traduzidos em tempo de execução pelo dicionário `I18N`, dentro de `index.html`, com as frases em português como chave. Para corrigir uma tradução, procurar a frase em português no dicionário e ajustar o valor do idioma correspondente.
 
-## Como alterar o conteúdo
+## Medição de audiência
 
-O arquivo `fonte/teduc-fonte.html` é a origem: um único HTML com todo o site.
-Depois de editá-lo, rode `python3 fonte/build.py` para regenerar os arquivos da raiz.
-Ajustes pontuais também podem ser feitos direto nos arquivos gerados.
+O Google Tag Manager (`GTM-TPCR997S`) é carregado no `<head>` com o Consent Mode. A medição de audiência fica concedida; publicidade, dados de anúncios e personalização ficam negados. Como o site usa rota por hash, cada troca de página envia um evento `teduc_pageview` com `page_path` e `page_title` — é esse evento que o contêiner deve usar para contar páginas, e não o disparo inicial.
 
-## Imagem de compartilhamento
+## Assistente IAra
 
-`assets/og/teduc-og-pt.png` é uma captura da capa do site em português, em 1200 × 630.
-Quando a capa mudar, refaça a captura para o cartão continuar igual ao site.
+Toda a conversa acontece no navegador de quem visita. Nada é transmitido para a Teduc: o encaminhamento consiste em a própria pessoa enviar, pelo WhatsApp ou por e-mail, um resumo que ela pode editar antes.
+
+O conteúdo do roteiro e a base de conhecimento ficam em `assets/iara.js`. Cada registro da base traz situação de aprovação e, quando aplicável, validade: registros em rascunho ou vencidos não são usados em resposta.
+
+## Privacidade
+
+O site não tem formulários. Guarda três itens funcionais no navegador — idioma escolhido, cache do logotipo e a conversa com a assistente — descritos em Preferências de cookies, no rodapé, que também permite apagá-los.

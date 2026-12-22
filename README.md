@@ -1,43 +1,62 @@
-# Site institucional da Teduc
+# Site Teduc
 
-Site de uma página, em HTML, CSS e JavaScript sem dependências e sem build. Para publicar, basta servir esta pasta.
+Site institucional da Teduc. Página única, com roteamento por hash e 14 rotas.
+Não há build: os arquivos deste pacote são os arquivos servidos.
 
-## Estrutura
+Gerado em 22 de dezembro de 2026, a partir da versão publicada do site.
+
+## Conteúdo
 
 ```
-index.html              a página inteira: conteúdo, estilos, roteamento e traduções
+index.html           a página inteira: markup, estilos e scripts
 assets/
-  iara.css              estilos da assistente IAra
-  iara.js               motor da IAra: roteiro, base de conhecimento e camada de modelo
-  iara-avatar.webp      retrato da assistente
-  og-teduc.png          imagem de compartilhamento
-  lideranca.jpg         foto da página Sobre
-  logo-*.png            organizações da seção "Empresas que constroem com a Teduc"
-  teduc-lockup-*.png    variações do logotipo usadas pelo seletor da marca
+  iara.js            a assistente IAra (conteúdo, motor e idiomas)
+  iara.css           os estilos da IAra
+  iara-avatar.webp   o avatar da assistente
+  og-teduc.png       a imagem de compartilhamento
+  lideranca.jpg      a foto da seção de liderança
+  logo-*.png         8 logotipos de organizações
+  teduc-lockup-*.png 8 variações do logotipo da Teduc
 ```
 
-Nenhum arquivo depende de servidor, banco de dados ou processo de build. As fontes vêm do Google Fonts; o restante é local.
+## Como atualizar o repositório
 
-## Publicação
+Substitua **apenas** estes três itens:
 
-Qualquer hospedagem de arquivos estáticos serve. Na Vercel, importar o repositório e publicar sem configuração: não há framework a detectar nem comando de build.
+- `index.html`
+- `assets/` (a pasta inteira)
+- `README.md`
 
-Depois de publicar em um endereço definitivo, conferir em `index.html` a meta `og:image`, que aponta para `https://teduc.com.br/assets/og-teduc.png`. Ela precisa ser absoluta para que a prévia apareça no WhatsApp e em outros aplicativos de mensagem.
+Não mexa em `vercel.json` nem em `site.webmanifest`: eles já estão no repositório
+e esta página não depende deles.
 
-## Idiomas
+Duas observações sobre o que ficou no repositório:
 
-Português é o idioma de referência. Inglês, espanhol e francês são traduzidos em tempo de execução pelo dicionário `I18N`, dentro de `index.html`, com as frases em português como chave. Para corrigir uma tradução, procurar a frase em português no dicionário e ajustar o valor do idioma correspondente.
+- As pastas `en/`, `es/` e `fr/` servem conteúdo antigo. A tradução hoje acontece
+  em tempo de execução, dentro do próprio `index.html`, pelo seletor de idiomas —
+  essas pastas não são mais usadas e podem servir conteúdo desatualizado a quem
+  chegar nelas por link direto.
+- A pasta `fonte/` e o `site.webmanifest` não são referenciados por esta página.
+- Vale conferir se as regras de reescrita do `vercel.json` ainda correspondem a
+  esta estrutura antes do deploy.
 
-## Medição de audiência
+## Hospedagem
 
-O Google Tag Manager (`GTM-TPCR997S`) é carregado no `<head>` com o Consent Mode. A medição de audiência fica concedida; publicidade, dados de anúncios e personalização ficam negados. Como o site usa rota por hash, cada troca de página envia um evento `teduc_pageview` com `page_path` e `page_title` — é esse evento que o contêiner deve usar para contar páginas, e não o disparo inicial.
+Qualquer servidor de arquivos estáticos. Em um host que suporte SPA, nenhuma
+reescrita é necessária: o roteamento é por hash (`#/solucoes`), que o navegador
+resolve sem pedir a rota ao servidor.
 
-## Assistente IAra
+## Dependências externas
 
-Toda a conversa acontece no navegador de quem visita. Nada é transmitido para a Teduc: o encaminhamento consiste em a própria pessoa enviar, pelo WhatsApp ou por e-mail, um resumo que ela pode editar antes.
+- **Inter**, servida pelo Google Fonts. Sem ela, a página cai para a fonte de
+  sistema e continua legível.
+- **Google Tag Manager**, contêiner `GTM-TPCR997S`. Medição com consentimento
+  configurado por padrão: `analytics_storage` concedido, os sinais de anúncio
+  negados. Cada mudança de rota envia um evento `teduc_pageview`.
 
-O conteúdo do roteiro e a base de conhecimento ficam em `assets/iara.js`. Cada registro da base traz situação de aprovação e, quando aplicável, validade: registros em rascunho ou vencidos não são usados em resposta.
+Nada mais é carregado de fora. A IAra não faz nenhuma requisição de rede: a
+conversa vive inteira no navegador de quem visita.
 
-## Privacidade
+## Contato
 
-O site não tem formulários. Guarda três itens funcionais no navegador — idioma escolhido, cache do logotipo e a conversa com a assistente — descritos em Preferências de cookies, no rodapé, que também permite apagá-los.
+contato@teduc.com.br

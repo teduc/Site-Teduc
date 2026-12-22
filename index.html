@@ -63,7 +63,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Teduc — Ecossistema de educação e tecnologia">
 <meta name="twitter:description" content="Formação, estratégia, inteligência artificial e desenvolvimento de produto no mesmo ecossistema.">
-<meta name="twitter:image" content="https://teduc.com.br/assets/og-teduc.png">
+<meta name="twitter:image" content="assets/og-teduc.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -1463,7 +1463,7 @@ main{overflow-x:clip}
       var out=d.createElement('canvas');out.width=cw;out.height=ch;
       out.getContext('2d').drawImage(cv,minX,minY,cw,ch,0,0,cw,ch);
       var url;try{url=out.toDataURL('image/png')}catch(e){url=null}
-      return {url:url,src:'/_blob/'+im.dataset.id,ratio:cw/ch,lum:sum/n,area:cw*ch};
+      return {url:url,src:'assets/'+im.dataset.id,ratio:cw/ch,lum:sum/n,area:cw*ch};
     }
     function run(){
       var left=IDS.length,info=[];

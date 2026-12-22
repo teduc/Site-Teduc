@@ -85,10 +85,36 @@
 .ia-send:disabled{opacity:.4;cursor:default;background:var(--ia-g500)}
 .ia-send:focus-visible{outline:2px solid var(--ia-graphite);outline-offset:2px}
 .ia-send svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.ia-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:7px}
-.ia-link{font:inherit;font-size:12.5px;color:var(--ia-g500);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-.ia-link:hover{color:var(--ia-o700)}
-.ia-link:focus-visible{outline:2px solid var(--ia-graphite);outline-offset:2px;border-radius:3px}
+/* Barra de ações: três pesos visuais diferentes para três importâncias
+   diferentes. O primário segue o botão do site — pílula laranja com texto
+   grafite, que tem contraste real, ao contrário de texto branco sobre laranja. */
+.ia-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ia-link{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:38px;padding:0 14px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  border:1px solid transparent;background:none;color:var(--ia-g700);font-size:12.5px;font-weight:500;
+  transition:background .16s var(--ia-ease),border-color .16s var(--ia-ease),color .16s var(--ia-ease),transform .16s var(--ia-ease)}
+.ia-link svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round}
+.ia-link:active{transform:translateY(1px)}
+.ia-link:focus-visible{outline:2px solid var(--ia-graphite);outline-offset:2px}
+
+/* primário: a ação que o negócio quer e que a pessoa mais procura */
+.ia-human{flex:1 1 150px;background:var(--ia-orange);color:var(--ia-graphite);font-weight:600;
+  box-shadow:0 1px 2px rgba(51,51,51,.10)}
+.ia-human:hover{background:var(--ia-o600);box-shadow:0 2px 8px rgba(51,51,51,.16)}
+
+/* secundário: disponível, sem competir */
+.ia-menu{border-color:var(--ia-line);background:#fff}
+.ia-menu:hover{border-color:var(--ia-graphite);color:var(--ia-graphite)}
+
+/* terciário: raro e irreversível, por isso o mais quieto dos três */
+.ia-clear{color:var(--ia-g700);font-size:12px;padding:0 10px}
+.ia-clear:hover{color:var(--ia-o700);background:var(--ia-lilac50)}
+
+@media (max-width:380px){
+  .ia-human{flex:1 1 100%}
+  .ia-menu,.ia-clear{flex:1 1 calc(50% - 4px)}
+}
 .ia-note{font-size:11.5px;color:var(--ia-g500);line-height:1.4;padding:4px 2px 2px}
 
 .ia-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

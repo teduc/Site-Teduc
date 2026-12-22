@@ -2071,6 +2071,731 @@
 })();
 
 /* =========================================================================
+   IAra — especificação v4.0 (21/12/2026).
+
+   Muda a finalidade: de assistente consultiva para atendimento com
+   qualificação comercial. Cada frente tem três momentos — responder primeiro,
+   qualificar só o que muda o atendimento, e convidar com um motivo concreto.
+   Suporte e candidatura seguem fora do funil.
+
+   Camada aditiva sobre o v2: onde não houver conteúdo v4 para o idioma, vale
+   o roteiro anterior, que já está traduzido.
+   ========================================================================= */
+(function () {
+  'use strict';
+  var NS = window.__IARA; if (!NS) return;
+  var T = NS.T;
+
+  /* ---- abertura e interface ---- */
+  var G = {
+    pt: ['Olá, sou a IAra, assistente virtual da Teduc.',
+         'Posso ajudar você a encontrar uma solução para sua organização, escolher uma formação ou falar com nossa equipe.',
+         'O que você está buscando?']
+  };
+
+  var U = { pt: {
+    ph: 'Conte o que você precisa',
+    /* preço de serviço sob medida: explica o que forma o investimento e
+       devolve a decisão. Oferta com preço oficial diz o preço antes. */
+    priceHow: 'O investimento depende da entrega, da escala e das integrações. Posso explicar como a Teduc trabalha. Se você estiver avaliando uma contratação, a equipe pode conversar sobre o escopo que orienta uma proposta.',
+    human: 'Falar com a equipe',
+    /* convite e resumo */
+    invite1: 'Pelo que você contou: {x}.',
+    invite2: 'A equipe de {f} pode avaliar com vocês {d}.',
+    inviteAsk: 'Quer levar esse contexto para a conversa?',
+    inviteYes: 'Levar para a conversa', inviteNo: 'Prefiro continuar aqui',
+    declined: 'Claro. Podemos continuar por aqui.',
+    revise: 'Revise a mensagem. Você pode editar ou abrir o WhatsApp sem resumo.',
+    waSum: 'Abrir WhatsApp com resumo', waBare: 'Abrir sem resumo',
+    edit2: 'Editar', copySum: 'Copiar resumo', chans2: 'Ver canais de contato',
+    seeSol: 'Conhecer a solução', seeForm: 'Ver formações',
+    nextClass: 'Verificar a próxima turma', compare: 'Comparar formatos',
+    talkProj: 'Conversar sobre meu projeto', talkProd: 'Conversar sobre o produto',
+    access: 'Ver opções de acesso',
+    /* estados e falhas */
+    solved: 'Que bom que pude ajudar.',
+    failAsk: 'Não consegui responder agora. Você pode tentar novamente ou abrir o contato da Teduc.',
+    already: 'Você tem razão. Já tenho isso.',
+    twoWays: 'Posso entender de duas maneiras. Qual delas descreve o que você precisa?',
+    noAdv: 'Posso mostrar as opções do menu, ou você pode continuar escrevendo à vontade.',
+    empty2: 'Pode escrever o que precisa, ou escolher uma das opções.'
+  } };
+
+  /* ---- os 23 subfluxos: responder, qualificar, avançar ---- */
+  var V = {};
+  V.pt = {
+    'F01.01': {
+      r: 'A Teduc ajuda empresas a identificar oportunidades, redesenhar processos e testar agentes ou automações. Podemos começar pelo trabalho que hoje consome tempo ou gera retrabalho.',
+      z: ['Qual tarefa vocês querem melhorar?',
+          'O que mais pesa hoje: tempo, erros ou volume?',
+          'Vocês querem avaliar por onde começar ou já têm uma aplicação escolhida?'],
+      fr: 'Transformação com IA', dec: 'o que cabe no primeiro escopo e quais condições precisam ser verificadas',
+      ac: ['talkProj', 'seeSol'], go: '#/solucoes/transformacao-com-ia'
+    },
+    'F01.02': {
+      r: 'A Teduc desenha formações para equipes a partir do que elas precisam aplicar no trabalho. O formato pode ir de um workshop a uma trilha com prática e acompanhamento.',
+      z: ['O que a equipe precisa conseguir fazer depois da formação?',
+          'Para qual público e aproximadamente quantas pessoas?'],
+      fr: 'Aprendizagem corporativa', dec: 'formato, dedicação e escala',
+      ac: ['talkProj', 'seeSol'], go: '#/solucoes/aprendizagem-corporativa'
+    },
+    'F01.03': {
+      r: 'A Teduc apoia desde a investigação de uma oportunidade até o protótipo ou a evolução de um produto existente.',
+      z: ['Qual problema o produto precisa resolver?',
+          'Em que estágio ele está hoje: ideia, protótipo ou já em uso?',
+          'Quem usa, e qual decisão vocês querem tomar agora?'],
+      fr: 'Produtos digitais', dec: 'o problema e o escopo inicial',
+      ac: ['talkProj', 'seeSol'], go: '#/solucoes/produtos-digitais'
+    },
+    'F01.04': {
+      r: 'A Teduc avalia projetos de estruturação, produção e revisão de conteúdo, incluindo avaliações e bancos de questões. O que entra no escopo depende da entrega e dos critérios de qualidade.',
+      z: ['Que tipo de material ou avaliação está em jogo?',
+          'A etapa é de produção ou de revisão?',
+          'Qual o volume aproximado, se isso já estiver definido?'],
+      fr: 'Operações de conhecimento', dec: 'aderência, capacidade e como organizar uma proposta',
+      ac: ['talkProj', 'seeSol'], go: '#/solucoes/operacoes-de-conhecimento'
+    },
+    'F01.05': {
+      r: 'A Teduc atua em pesquisa aplicada, provas de conceito e pilotos. Uma prova de conceito avalia se uma ideia funciona em condições delimitadas. Um piloto permite observar a aplicação em um contexto definido.',
+      z: ['Que decisão vocês precisam tomar depois do teste?',
+          'Em que estágio a iniciativa está hoje?'],
+      fr: 'Inovação e PD&I', dec: 'que tipo de projeto sustenta essa decisão',
+      ac: ['talkProj', 'seeSol'], go: '#/solucoes/inovacao-pdi'
+    },
+    'F01.06': {
+      r: 'Você pode começar pelo resultado que precisa alcançar. A Teduc atua em processos com IA, formação, produtos digitais, conteúdo e inovação.',
+      z: ['Que problema motivou sua busca?',
+          'Entre os que você citou, qual tem maior prioridade agora?'],
+      fr: 'Teduc Business', dec: 'por onde começar e com qual frente',
+      ac: ['talkProj', 'seeSol'], go: '#/solucoes'
+    },
+    'F02.01': {
+      r: 'MBA e pós-graduação são formatos de aprofundamento. Posso contar o que está publicado sobre a oferta que você procura ou ajudar a comparar formatos.',
+      z: ['Que objetivo profissional você quer alcançar com a formação?',
+          'Quanto tempo por semana você consegue dedicar?'],
+      fr: 'Teduc Education', dec: 'a próxima turma e as condições de ingresso',
+      ac: ['seeForm', 'nextClass'], go: '#/formacao'
+    },
+    'F02.02': {
+      r: 'A Build Academy parte de uma situação prática para construir uma solução. Programas executivos ajudam quem precisa tomar decisões de liderança sobre IA, tecnologia e produtos.',
+      z: ['Você quer construir algo, aplicar IA no seu trabalho ou liderar uma iniciativa?',
+          'Isso é para você ou para uma equipe?'],
+      fr: 'Teduc Education', dec: 'encaixe, condições e acesso',
+      ac: ['seeForm', 'compare'], go: '#/formacao'
+    },
+    'F02.03': {
+      r: 'São formatos concentrados em uma prática ou tema. A modalidade e a duração dependem da oferta.',
+      z: ['Qual tema ou evento você procura?',
+          'Quando você pretende participar?'],
+      fr: 'Teduc Education', dec: 'a programação e as inscrições',
+      ac: ['seeForm', 'nextClass'], go: '#/formacao'
+    },
+    'F02.04': {
+      r: 'Posso ajudar você a escolher uma formação pelo que quer aprender a fazer na prática.',
+      z: ['Qual é seu objetivo agora?',
+          'Qual sua experiência com o tema, e quanto tempo você tem disponível?'],
+      fr: 'Teduc Education', dec: 'a formação mais próxima do seu objetivo',
+      ac: ['seeForm', 'compare'], go: '#/formacao'
+    },
+    'F03.01': {
+      r: 'A Teduc Public pode combinar formação, conteúdo, avaliação e recursos digitais para redes e programas públicos.',
+      z: ['Qual público o programa precisa beneficiar, e com que objetivo?',
+          'Qual a abrangência e a janela prevista?'],
+      fr: 'Teduc Public', dec: 'como estruturar uma proposta para esse público e essa escala',
+      ac: ['talkProj', 'seeSol'], go: '#/setor-publico'
+    },
+    'F03.02': {
+      r: 'A Teduc Public atua em iniciativas de capacidade digital e inovação. O ponto de partida é o serviço ou processo que precisa melhorar.',
+      z: ['Qual serviço ou processo precisa melhorar?',
+          'Em que estágio a iniciativa está, e em qual órgão ou área?'],
+      fr: 'Teduc Public', dec: 'aderência, condições de execução e responsabilidades',
+      ac: ['talkProj', 'seeSol'], go: '#/setor-publico'
+    },
+    'F03.03': {
+      r: 'A equipe avalia a aderência e os requisitos de cada oportunidade. Posso organizar as informações básicas para facilitar a análise.',
+      z: ['Qual o órgão e a identificação do edital?',
+          'Qual o objeto e o prazo?'],
+      fr: 'Teduc Public', dec: 'elegibilidade e interesse em participar',
+      ac: ['talkProj', 'seeSol'], go: '#/setor-publico'
+    },
+    'F04.01': {
+      r: 'A Teduc avalia parcerias comerciais quando há uma oportunidade e uma contribuição clara de cada parte.',
+      z: ['Você quer indicar uma oportunidade específica ou desenvolver uma parceria recorrente?',
+          'Em qual segmento, e qual papel você propõe?'],
+      fr: 'parcerias', dec: 'o modelo de colaboração',
+      ac: ['talkProj', 'seeSol'], go: '#/ecossistema'
+    },
+    'F04.02': {
+      r: 'A Teduc avalia iniciativas conjuntas de formação, pesquisa e desenvolvimento.',
+      z: ['Qual resultado sua instituição quer alcançar com a parceria?',
+          'Como a instituição pretende contribuir?'],
+      fr: 'parcerias institucionais', dec: 'o objetivo comum e a contribuição de cada parte',
+      ac: ['talkProj', 'seeSol'], go: '#/ecossistema'
+    },
+    'F04.03': {
+      r: 'Podemos avaliar se a colaboração tecnológica faz sentido a partir do problema, da solução e da contribuição de cada parte.',
+      z: ['Qual caso de uso vocês querem explorar juntos?',
+          'Em que estágio está a solução, e que tipo de colaboração vocês imaginam?'],
+      fr: 'Products & Ventures', dec: 'interesse e viabilidade da colaboração',
+      ac: ['talkProj', 'seeSol'], go: '#/produtos'
+    },
+    'F05.01': {
+      r: 'Você pode apresentar sua área de atuação, a experiência mais relevante e um portfólio público, se tiver.',
+      z: ['Em que área você atua?'],
+      sup: 1, fr: '', dec: '', ac: ['chans2'], go: '#/contato'
+    },
+    'F05.02': {
+      r: 'No momento, não tenho informações confirmadas sobre vagas na sua área. Posso ajudar você a preparar uma apresentação do seu perfil ou abrir o contato da equipe da Teduc para consultar as oportunidades.',
+      z: [],
+      sup: 1, fr: '', dec: '', ac: ['chans2'], go: '#/contato'
+    },
+    'F06.01': {
+      r: 'Posso ajudar a identificar o próximo passo. Qual dificuldade apareceu?',
+      z: [],
+      sup: 1, fr: '', dec: '', ac: ['chans2'], go: '#/contato'
+    },
+    'F06.02': {
+      r: 'Posso ajudar a identificar a etapa ou a entrega que precisa de atenção.',
+      z: [],
+      sup: 1, fr: '', dec: '', ac: ['chans2'], go: '#/contato'
+    },
+    'F06.03': {
+      r: 'Posso orientar você a localizar o documento ou falar com a equipe responsável.',
+      z: [],
+      sup: 1, fr: '', dec: '', ac: ['chans2'], go: '#/contato'
+    },
+    'F06.04': {
+      r: 'Entendo que isso precisa de atenção. Posso abrir o contato da equipe agora ou ajudar você a resumir o que aconteceu.',
+      z: [],
+      sup: 1, fr: '', dec: '', ac: ['chans2'], go: '#/contato'
+    },
+    'F07.01': {
+      r: 'A Teduc é um ecossistema de educação e tecnologia. Combina estratégia, inteligência artificial, formação e desenvolvimento de produtos para transformar ideias em soluções em uso.',
+      z: ['Qual produto você quer conhecer, e para qual objetivo?',
+          'O uso seria pessoal ou institucional?'],
+      fr: 'Products & Ventures', dec: 'as opções de acesso e o encaixe no seu contexto',
+      ac: ['talkProd', 'access'], go: '#/produtos'
+    }
+  };
+
+  /* ---- objeções e transições comerciais (seção 5) ---- */
+  var O = {};
+  O.pt = [
+    { id: 'orcamento', rx: /or[çc]amento sem|sem (eu )?explicar tudo|preciso detalhar tudo/i,
+      a: 'Você pode começar com o objetivo e a escala aproximada. A equipe pode dizer quais informações serão necessárias para avaliar seu projeto.' },
+    { id: 'pesquisando', rx: /s[óo] (estou|to|tô) pesquisando|apenas pesquisando|s[óo] olhando|just looking/i,
+      a: 'Tudo bem. Posso te mostrar a página da solução para você conhecer os formatos.' },
+    { id: 'fornecedor', rx: /j[áa] tenho (um )?fornecedor|j[áa] trabalho com (outra|outro)|j[áa] temos parceiro/i,
+      a: 'A conversa pode partir de uma necessidade específica: avaliar uma frente, complementar a equipe ou entender outra opção. Você está buscando alguma dessas possibilidades?' },
+    { id: 'diretoria', rx: /convencer a diretoria|apresentar (para|pra) (a )?diretoria|levar (para|pra) o board|justificar internamente/i,
+      a: 'Posso organizar em poucas linhas o objetivo e o motivo de avaliar a solução. Se fizer sentido, a equipe pode conversar sobre viabilidade e condições para a decisão.' },
+    { id: 'reuniao', rx: /agendar (uma )?reuni[ãa]o|marcar (uma )?reuni[ãa]o|marcar (um )?hor[áa]rio|agendar call/i,
+      a: 'Posso abrir o canal da Teduc para você combinar um horário com a equipe.' },
+    { id: 'numero', rx: /n[ãa]o quero (deixar|dar|passar) (meu|o meu) (n[úu]mero|telefone|contato)|sem (deixar|dar) telefone/i,
+      a: 'Você pode continuar aqui ou abrir o canal oficial quando preferir.' },
+    { id: 'repetiu', rx: /j[áa] (te )?disse|j[áa] falei|acabei de (dizer|falar)|voc[êe] j[áa] perguntou/i,
+      a: '' }
+  ];
+
+  /* ---- montagem ---- */
+  NS.v4add = function (l, greet, ui, flows, obj) {
+    var tb = T[l]; if (!tb) return;
+    if (greet) { tb.ui.greet = greet[0]; tb.ui.greet2 = greet[1]; tb.ui.pick = greet[2]; }
+    if (ui) for (var k in ui) tb.ui[k] = ui[k];
+    if (flows) tb.v4 = flows;
+    if (obj) tb.obj = obj;
+  };
+  NS.v4add('pt', G.pt, U.pt, V.pt, O.pt);
+
+  NS.v4 = function (id) {
+    var tb = T[NS.lang()];
+    return (tb && tb.v4 && tb.v4[id]) || null;
+  };
+  NS.obj = function () {
+    var tb = T[NS.lang()];
+    return (tb && tb.obj) || null;
+  };
+})();
+
+/* =========================================================================
+   IAra — roteiro comercial v8.0 (21/12/2026).
+
+   Substitui o v4. Entende o pedido, indica a frente ou a oferta e mostra o
+   próximo passo na mesma resposta. Uma a três respostas por pedido; quatro ou
+   cinco só quando um dado decisivo muda o destino. A quinta entrega um destino
+   e não faz pergunta.
+
+   Sai de cena a qualificação em etapas: nada de sequência de perguntas, de
+   convite com motivo nem de resumo revisável.
+   ========================================================================= */
+(function () {
+  'use strict';
+  var NS = window.__IARA; if (!NS) return;
+  var T = NS.T;
+
+  var LIMIT = 5;
+
+  var G = { pt: [
+    'Olá, sou a IAra, assistente virtual da Teduc.',
+    'Posso apresentar nossas soluções, ajudar você a escolher uma formação ou chamar alguém da equipe quando preferir.',
+    'Por onde você quer começar?'
+  ] };
+
+  /* Cinco atalhos; o resto vive em "Outros assuntos". */
+  var MENU = {
+    pt: [
+      { l: 'Soluções para empresas', g: 'F01' },
+      { l: 'Cursos e formações', g: 'F02' },
+      { l: 'Projetos para o setor público', g: 'F03' },
+      { l: 'Produtos Teduc', g: 'F07' },
+      { l: 'Outros assuntos', g: '+' }
+    ],
+    more: [
+      { l: 'Suporte', g: 'F06' },
+      { l: 'Parcerias', g: 'F04' },
+      { l: 'Rede de especialistas', g: 'F05' }
+    ]
+  };
+
+  /* Para onde cada subfluxo aponta, e com que nome a frente é dita. */
+  var R = {};
+  R.pt = {
+    'F01.01': { f: 'Transformação com IA', v: 'avaliar', p: '#/solucoes/transformacao-com-ia' },
+    'F01.02': { f: 'Aprendizagem Corporativa', v: 'conversar sobre', p: '#/solucoes/aprendizagem-corporativa' },
+    'F01.03': { f: 'Produtos Digitais', v: 'conversar sobre', p: '#/solucoes/produtos-digitais' },
+    'F01.04': { f: 'Operações de Conhecimento', v: 'avaliar', p: '#/solucoes/operacoes-de-conhecimento' },
+    'F01.05': { f: 'Inovação e PD&I', v: 'avaliar', p: '#/solucoes/inovacao-pdi' },
+    'F01.06': { f: 'Teduc Business', v: 'conversar sobre', p: '#/solucoes', cat: 1 },
+    'F02.01': { f: 'Formação', v: 'conversar sobre', p: '#/formacao', edu: 1 },
+    'F02.02': { f: 'Formação', v: 'conversar sobre', p: '#/formacao', edu: 1 },
+    'F02.03': { f: 'Formação', v: 'conversar sobre', p: '#/formacao', edu: 1 },
+    'F02.04': { f: 'Formação', v: 'conversar sobre', p: '#/formacao', edu: 1, cat: 1 },
+    'F03.01': { f: 'Teduc Public', v: 'conversar sobre', p: '#/setor-publico', pub: 1 },
+    'F03.02': { f: 'Teduc Public', v: 'conversar sobre', p: '#/setor-publico', pub: 1 },
+    'F03.03': { f: 'Teduc Public', v: 'avaliar', p: '#/setor-publico', pub: 1 },
+    'F04.01': { f: 'Parcerias', v: 'avaliar', p: '#/ecossistema', mail: 1 },
+    'F04.02': { f: 'Parcerias', v: 'avaliar', p: '#/ecossistema', mail: 1 },
+    'F04.03': { f: 'Parcerias', v: 'avaliar', p: '#/ecossistema', mail: 1 },
+    'F05.01': { f: 'Rede de Especialistas', v: 'receber', p: '#/contato', mail: 1 },
+    'F05.02': { f: 'Rede de Especialistas', v: 'receber', p: '#/contato', mail: 1 },
+    'F06.01': { f: 'atendimento a clientes e alunos', v: 'ajudar com', p: '#/contato', sup: 1 },
+    'F06.02': { f: 'atendimento a clientes e alunos', v: 'ajudar com', p: '#/contato', sup: 1 },
+    'F06.03': { f: 'atendimento a clientes e alunos', v: 'ajudar com', p: '#/contato', sup: 1 },
+    'F06.04': { f: 'atendimento a clientes e alunos', v: 'ajudar com', p: '#/contato', sup: 1 },
+    'F07.01': { f: 'Produtos Teduc', v: 'conversar sobre', p: '#/produtos', prod: 1 }
+  };
+
+  /* Perguntas que mudam o destino. Só uma por pedido, e só quando muda mesmo. */
+  var ASK = {};
+  ASK.pt = [
+    { rx: /forma[çc][ãa]o em ia|treinamento em ia|curso de ia|capacita[çc][ãa]o em ia/i,
+      q: 'É uma formação para você ou para uma equipe?',
+      o: [{ l: 'Para mim', s: 'F02.04' }, { l: 'Para uma equipe', s: 'F01.02' },
+          { l: 'Para uma rede pública', s: 'F03.01' }] },
+    { rx: /quero uma plataforma|preciso de uma plataforma|queria uma plataforma/i,
+      q: 'Você quer desenvolver uma plataforma ou usar um produto da Teduc?',
+      o: [{ l: 'Desenvolver', s: 'F01.03' }, { l: 'Usar um produto da Teduc', s: 'F07.01' }] },
+    { rx: /quero comprar o curso|comprar um curso|quero comprar a forma/i,
+      q: 'Qual curso você quer comprar?',
+      o: [{ l: 'Ver formações', s: 'F02.04' }] },
+    { rx: /resolver um problema com a teduc|problema com a teduc|tenho um problema/i,
+      q: 'Você precisa de suporte ou quer conversar sobre uma contratação?',
+      o: [{ l: 'Suporte', s: 'F06.01' }, { l: 'Contratação', s: 'F01.06' }] }
+  ];
+
+  var U = { pt: {
+    ph: 'Conte o que você procura',
+    human: 'Falar com a equipe',
+    more8: 'Outros assuntos',
+    waBtn: 'Falar pelo WhatsApp', mailBtn: 'Enviar e-mail',
+    seePage: 'Ver {f}',
+    /* a frase da indicação: uma só, com o assunto da pessoa quando houver */
+    line: 'A equipe de {f} pode {v} isso com você.',
+    lineBare: 'A equipe de {f} pode {v} isso com você.',
+    linePub: 'A Teduc Public é a frente para conversar sobre isso com você.',
+    linePubBare: 'A Teduc Public é a frente para conversar sobre isso com você.',
+    lineSup: 'A equipe de atendimento pode ajudar você com isso.',
+    lineProd: 'Posso mostrar o produto da Teduc mais próximo do que você procura.',
+    /* a ponte até o botão: convida sem nomear o canal, que é o que o botão faz */
+    bridge: 'Se quiser, posso detalhar algum ponto, ou você fala direto com a equipe.',
+    bridgeGap: 'Se quiser confirmar, é só escolher como prefere falar com a equipe.',
+    /* lacunas e limites */
+    noOffer: 'Não encontrei isso entre as soluções da Teduc.',
+    vague8: 'Me conte um pouco mais, ou escolha por onde começar.',
+    noLink: 'Ainda não tenho um link de compra ou inscrição confirmado para essa oferta.',
+    noDate: 'No momento, não tenho a data da próxima turma.',
+    noPrice8: 'No momento, não tenho o valor publicado dessa oferta.',
+    mailIs: 'O e-mail da Teduc é contato@teduc.com.br.',
+    /* mensagem que chega para a equipe: curta e já com o contexto */
+    s8hi: 'Olá, equipe Teduc.',
+    s8about: 'Falei com a IAra no site sobre {x}.',
+    s8plain: 'Falei com a IAra no site e gostaria de conversar com vocês.',
+    s8close: 'Podem me ajudar?',
+    waOpen8: 'Abri o WhatsApp com uma mensagem pronta para você revisar e enviar. Qualquer coisa, estou por aqui.',
+    mailOpen8: 'Abri seu e-mail com uma mensagem pronta para você revisar e enviar. Qualquer coisa, estou por aqui.',
+    waIs: 'Você pode falar com a equipe da Teduc pelo WhatsApp.',
+    humanMsg: 'Claro, a equipe atende por aqui.',
+    seeSite: 'Ver no site',
+    cap: 'Deixo os canais da Teduc aqui para você seguir quando quiser.'
+  } };
+
+  NS.v8add = function (l, greet, ui, routes, menu, ask) {
+    var tb = T[l]; if (!tb) return;
+    if (greet) { tb.ui.greet = greet[0]; tb.ui.greet2 = greet[1]; tb.ui.pick = greet[2]; }
+    if (ui) for (var k in ui) tb.ui[k] = ui[k];
+    if (routes) tb.v8 = routes;
+    if (menu) tb.menu8 = menu;
+    if (ask) tb.ask8 = ask;
+  };
+  NS.v8add('pt', G.pt, U.pt, R.pt, MENU, ASK.pt);
+
+  NS.v8 = function (id) {
+    var tb = T[NS.lang()];
+    return (tb && tb.v8 && tb.v8[id]) || null;
+  };
+  NS.menu8 = function () { var tb = T[NS.lang()]; return (tb && tb.menu8) || null; };
+  NS.ask8 = function () { var tb = T[NS.lang()]; return (tb && tb.ask8) || null; };
+  NS.limit8 = LIMIT;
+})();
+
+/* =========================================================================
+   IAra — roteiro comercial v8.0 em inglês, espanhol e francês.
+   Nomes de marca (Teduc Public, Teduc Business, Tedoo) ficam como estão; os
+   nomes de frente acompanham a tradução que o site já usa.
+   ========================================================================= */
+(function () {
+  'use strict';
+  var NS = window.__IARA; if (!NS || !NS.v8add) return;
+
+  /* ---------------------------------------------------------------- inglês */
+  NS.v8add('en',
+    ['Hello, I am IAra, Teduc\u2019s virtual assistant.',
+     'I can introduce our solutions, help you choose a programme, or bring in someone from the team whenever you prefer.',
+     'Where would you like to start?'],
+    {
+      ph: 'Tell me what you need',
+      human: 'Talk to the team',
+      more8: 'Other topics',
+      waBtn: 'Message on WhatsApp', mailBtn: 'Send an email',
+      seePage: 'See {f}', seeSite: 'See it on the site',
+      line: 'The {f} team can {v} this with you.',
+      lineBare: 'The {f} team can {v} this with you.',
+      linePub: 'Teduc Public is the right team to discuss this with you.',
+      linePubBare: 'Teduc Public is the right team to discuss this with you.',
+      lineSup: 'Our support team can help you with this.',
+      lineProd: 'I can show you the Teduc product closest to what you are after.',
+      bridge: 'I can go deeper on any point, or you can talk to the team directly.',
+      bridgeGap: 'If you would like it confirmed, just pick how you would rather reach the team.',
+      noOffer: 'I could not find that among Teduc\u2019s solutions.',
+      vague8: 'Tell me a little more, or pick where to start.',
+      noLink: 'I do not yet have a confirmed purchase or enrolment link for that offer.',
+      noDate: 'At the moment I do not have the date of the next intake.',
+      noPrice8: 'At the moment I do not have a published price for that offer.',
+      mailIs: 'Teduc\u2019s email is contato@teduc.com.br.',
+      waIs: 'You can reach the Teduc team on WhatsApp.',
+      humanMsg: 'Of course, the team is reachable here.',
+      s8hi: 'Hello, Teduc team.',
+      s8about: 'I spoke with IAra on your site about {x}.',
+      s8plain: 'I spoke with IAra on your site and would like to talk to you.',
+      s8close: 'Could you help me?',
+      waOpen8: 'I have opened WhatsApp with a message ready for you to review and send. I am here if you need anything else.',
+      mailOpen8: 'I have opened your email with a message ready for you to review and send. I am here if you need anything else.'
+    },
+    {
+      'F01.01': { f: 'AI Transformation', v: 'assess', p: '#/solucoes/transformacao-com-ia' },
+      'F01.02': { f: 'Corporate Learning', v: 'discuss', p: '#/solucoes/aprendizagem-corporativa' },
+      'F01.03': { f: 'Digital Products', v: 'discuss', p: '#/solucoes/produtos-digitais' },
+      'F01.04': { f: 'Knowledge Operations', v: 'assess', p: '#/solucoes/operacoes-de-conhecimento' },
+      'F01.05': { f: 'Innovation and R&D', v: 'assess', p: '#/solucoes/inovacao-pdi' },
+      'F01.06': { f: 'Teduc Business', v: 'discuss', p: '#/solucoes', cat: 1 },
+      'F02.01': { f: 'Education', v: 'discuss', p: '#/formacao', edu: 1 },
+      'F02.02': { f: 'Education', v: 'discuss', p: '#/formacao', edu: 1 },
+      'F02.03': { f: 'Education', v: 'discuss', p: '#/formacao', edu: 1 },
+      'F02.04': { f: 'Education', v: 'discuss', p: '#/formacao', edu: 1, cat: 1 },
+      'F03.01': { f: 'Teduc Public', v: 'discuss', p: '#/setor-publico', pub: 1 },
+      'F03.02': { f: 'Teduc Public', v: 'discuss', p: '#/setor-publico', pub: 1 },
+      'F03.03': { f: 'Teduc Public', v: 'assess', p: '#/setor-publico', pub: 1 },
+      'F04.01': { f: 'Partnerships', v: 'assess', p: '#/ecossistema', mail: 1 },
+      'F04.02': { f: 'Partnerships', v: 'assess', p: '#/ecossistema', mail: 1 },
+      'F04.03': { f: 'Partnerships', v: 'assess', p: '#/ecossistema', mail: 1 },
+      'F05.01': { f: 'the Specialist Network', v: 'receive', p: '#/contato', mail: 1 },
+      'F05.02': { f: 'the Specialist Network', v: 'receive', p: '#/contato', mail: 1 },
+      'F06.01': { f: 'support', v: 'help with', p: '#/contato', sup: 1 },
+      'F06.02': { f: 'support', v: 'help with', p: '#/contato', sup: 1 },
+      'F06.03': { f: 'support', v: 'help with', p: '#/contato', sup: 1 },
+      'F06.04': { f: 'support', v: 'help with', p: '#/contato', sup: 1 },
+      'F07.01': { f: 'Teduc Products', v: 'discuss', p: '#/produtos', prod: 1 }
+    },
+    {
+      pt: [
+        { l: 'Solutions for companies', g: 'F01' },
+        { l: 'Courses and programmes', g: 'F02' },
+        { l: 'Public sector projects', g: 'F03' },
+        { l: 'Teduc products', g: 'F07' },
+        { l: 'Other topics', g: '+' }
+      ],
+      more: [
+        { l: 'Support', g: 'F06' },
+        { l: 'Partnerships', g: 'F04' },
+        { l: 'Specialist network', g: 'F05' }
+      ]
+    },
+    [
+      { rx: /ai (training|course|programme|program)|training in ai|learn ai/i,
+        q: 'Is this learning for you or for a team?',
+        o: [{ l: 'For me', s: 'F02.04' }, { l: 'For a team', s: 'F01.02' },
+            { l: 'For a public network', s: 'F03.01' }] },
+      { rx: /\b(i want|we want|we need|i need) a platform\b/i,
+        q: 'Do you want to build a platform, or use a Teduc product?',
+        o: [{ l: 'Build one', s: 'F01.03' }, { l: 'Use a Teduc product', s: 'F07.01' }] },
+      { rx: /\b(buy|purchase) (the |a )?course\b/i,
+        q: 'Which course would you like to buy?',
+        o: [{ l: 'See programmes', s: 'F02.04' }] },
+      { rx: /problem with teduc|issue with teduc/i,
+        q: 'Do you need support, or would you like to discuss working together?',
+        o: [{ l: 'Support', s: 'F06.01' }, { l: 'Working together', s: 'F01.06' }] }
+    ]);
+
+  /* -------------------------------------------------------------- espanhol */
+  NS.v8add('es',
+    ['Hola, soy IAra, asistente virtual de Teduc.',
+     'Puedo presentar nuestras soluciones, ayudarte a elegir una formación o llamar a alguien del equipo cuando prefieras.',
+     '¿Por dónde quieres empezar?'],
+    {
+      ph: 'Cuéntame qué necesitas',
+      human: 'Hablar con el equipo',
+      more8: 'Otros temas',
+      waBtn: 'Hablar por WhatsApp', mailBtn: 'Enviar un correo',
+      seePage: 'Ver {f}', seeSite: 'Verlo en el sitio',
+      line: 'El equipo de {f} puede {v} esto contigo.',
+      lineBare: 'El equipo de {f} puede {v} esto contigo.',
+      linePub: 'Teduc Public es el frente para conversar sobre esto contigo.',
+      linePubBare: 'Teduc Public es el frente para conversar sobre esto contigo.',
+      lineSup: 'El equipo de atención puede ayudarte con esto.',
+      lineProd: 'Puedo mostrarte el producto de Teduc más cercano a lo que buscas.',
+      bridge: 'Puedo detallar cualquier punto, o puedes hablar directamente con el equipo.',
+      bridgeGap: 'Si quieres confirmarlo, solo elige cómo prefieres hablar con el equipo.',
+      noOffer: 'No encontré eso entre las soluciones de Teduc.',
+      vague8: 'Cuéntame un poco más, o elige por dónde empezar.',
+      noLink: 'Todavía no tengo un enlace de compra o inscripción confirmado para esa oferta.',
+      noDate: 'Por ahora no tengo la fecha del próximo grupo.',
+      noPrice8: 'Por ahora no tengo el valor publicado de esa oferta.',
+      mailIs: 'El correo de Teduc es contato@teduc.com.br.',
+      waIs: 'Puedes hablar con el equipo de Teduc por WhatsApp.',
+      humanMsg: 'Claro, el equipo atiende por aquí.',
+      s8hi: 'Hola, equipo Teduc.',
+      s8about: 'Hablé con IAra en el sitio sobre {x}.',
+      s8plain: 'Hablé con IAra en el sitio y me gustaría conversar con ustedes.',
+      s8close: '¿Pueden ayudarme?',
+      waOpen8: 'Abrí WhatsApp con un mensaje listo para que lo revises y envíes. Cualquier cosa, estoy por aquí.',
+      mailOpen8: 'Abrí tu correo con un mensaje listo para que lo revises y envíes. Cualquier cosa, estoy por aquí.'
+    },
+    {
+      'F01.01': { f: 'Transformación con IA', v: 'evaluar', p: '#/solucoes/transformacao-com-ia' },
+      'F01.02': { f: 'Aprendizaje Corporativo', v: 'conversar sobre', p: '#/solucoes/aprendizagem-corporativa' },
+      'F01.03': { f: 'Productos Digitales', v: 'conversar sobre', p: '#/solucoes/produtos-digitais' },
+      'F01.04': { f: 'Operaciones de Conocimiento', v: 'evaluar', p: '#/solucoes/operacoes-de-conhecimento' },
+      'F01.05': { f: 'Innovación e I+D', v: 'evaluar', p: '#/solucoes/inovacao-pdi' },
+      'F01.06': { f: 'Teduc Business', v: 'conversar sobre', p: '#/solucoes', cat: 1 },
+      'F02.01': { f: 'Formación', v: 'conversar sobre', p: '#/formacao', edu: 1 },
+      'F02.02': { f: 'Formación', v: 'conversar sobre', p: '#/formacao', edu: 1 },
+      'F02.03': { f: 'Formación', v: 'conversar sobre', p: '#/formacao', edu: 1 },
+      'F02.04': { f: 'Formación', v: 'conversar sobre', p: '#/formacao', edu: 1, cat: 1 },
+      'F03.01': { f: 'Teduc Public', v: 'conversar sobre', p: '#/setor-publico', pub: 1 },
+      'F03.02': { f: 'Teduc Public', v: 'conversar sobre', p: '#/setor-publico', pub: 1 },
+      'F03.03': { f: 'Teduc Public', v: 'evaluar', p: '#/setor-publico', pub: 1 },
+      'F04.01': { f: 'Alianzas', v: 'evaluar', p: '#/ecossistema', mail: 1 },
+      'F04.02': { f: 'Alianzas', v: 'evaluar', p: '#/ecossistema', mail: 1 },
+      'F04.03': { f: 'Alianzas', v: 'evaluar', p: '#/ecossistema', mail: 1 },
+      'F05.01': { f: 'la Red de Especialistas', v: 'recibir', p: '#/contato', mail: 1 },
+      'F05.02': { f: 'la Red de Especialistas', v: 'recibir', p: '#/contato', mail: 1 },
+      'F06.01': { f: 'atención', v: 'ayudar con', p: '#/contato', sup: 1 },
+      'F06.02': { f: 'atención', v: 'ayudar con', p: '#/contato', sup: 1 },
+      'F06.03': { f: 'atención', v: 'ayudar con', p: '#/contato', sup: 1 },
+      'F06.04': { f: 'atención', v: 'ayudar con', p: '#/contato', sup: 1 },
+      'F07.01': { f: 'Productos Teduc', v: 'conversar sobre', p: '#/produtos', prod: 1 }
+    },
+    {
+      pt: [
+        { l: 'Soluciones para empresas', g: 'F01' },
+        { l: 'Cursos y formaciones', g: 'F02' },
+        { l: 'Proyectos para el sector público', g: 'F03' },
+        { l: 'Productos Teduc', g: 'F07' },
+        { l: 'Otros temas', g: '+' }
+      ],
+      more: [
+        { l: 'Soporte', g: 'F06' },
+        { l: 'Alianzas', g: 'F04' },
+        { l: 'Red de especialistas', g: 'F05' }
+      ]
+    },
+    [
+      { rx: /formaci[óo]n en ia|capacitaci[óo]n en ia|curso de ia|entrenamiento en ia/i,
+        q: '¿Es una formación para ti o para un equipo?',
+        o: [{ l: 'Para mí', s: 'F02.04' }, { l: 'Para un equipo', s: 'F01.02' },
+            { l: 'Para una red pública', s: 'F03.01' }] },
+      { rx: /quiero una plataforma|necesito una plataforma|queremos una plataforma/i,
+        q: '¿Quieres desarrollar una plataforma o usar un producto de Teduc?',
+        o: [{ l: 'Desarrollar', s: 'F01.03' }, { l: 'Usar un producto de Teduc', s: 'F07.01' }] },
+      { rx: /quiero comprar el curso|comprar un curso|comprar la formaci/i,
+        q: '¿Qué curso quieres comprar?',
+        o: [{ l: 'Ver formaciones', s: 'F02.04' }] },
+      { rx: /problema con teduc|tengo un problema/i,
+        q: '¿Necesitas soporte o quieres conversar sobre una contratación?',
+        o: [{ l: 'Soporte', s: 'F06.01' }, { l: 'Contratación', s: 'F01.06' }] }
+    ]);
+
+  /* --------------------------------------------------------------- francês */
+  NS.v8add('fr',
+    ['Bonjour, je suis IAra, l\u2019assistante virtuelle de Teduc.',
+     'Je peux présenter nos solutions, vous aider à choisir une formation ou faire appel à l\u2019équipe dès que vous le préférez.',
+     'Par où souhaitez-vous commencer ?'],
+    {
+      ph: 'Dites-moi ce dont vous avez besoin',
+      human: 'Parler à l\u2019équipe',
+      more8: 'Autres sujets',
+      waBtn: 'Écrire sur WhatsApp', mailBtn: 'Envoyer un e-mail',
+      seePage: 'Voir {f}', seeSite: 'Voir sur le site',
+      line: 'L\u2019équipe {f} peut {v} cela avec vous.',
+      lineBare: 'L\u2019équipe {f} peut {v} cela avec vous.',
+      linePub: 'Teduc Public est l\u2019équipe pour en parler avec vous.',
+      linePubBare: 'Teduc Public est l\u2019équipe pour en parler avec vous.',
+      lineSup: 'L\u2019équipe d\u2019assistance peut vous aider sur ce point.',
+      lineProd: 'Je peux vous montrer le produit Teduc le plus proche de ce que vous cherchez.',
+      bridge: 'Je peux détailler un point, ou vous pouvez parler directement à l\u2019équipe.',
+      bridgeGap: 'Si vous souhaitez le confirmer, choisissez comment vous préférez joindre l\u2019équipe.',
+      noOffer: 'Je n\u2019ai pas trouvé cela parmi les solutions de Teduc.',
+      vague8: 'Dites-m\u2019en un peu plus, ou choisissez par où commencer.',
+      noLink: 'Je n\u2019ai pas encore de lien d\u2019achat ou d\u2019inscription confirmé pour cette offre.',
+      noDate: 'Pour le moment, je n\u2019ai pas la date de la prochaine session.',
+      noPrice8: 'Pour le moment, je n\u2019ai pas le tarif publié de cette offre.',
+      mailIs: 'L\u2019e-mail de Teduc est contato@teduc.com.br.',
+      waIs: 'Vous pouvez joindre l\u2019équipe de Teduc sur WhatsApp.',
+      humanMsg: 'Bien sûr, l\u2019équipe répond par ici.',
+      s8hi: 'Bonjour, équipe Teduc.',
+      s8about: 'J\u2019ai parlé avec IAra sur votre site au sujet de {x}.',
+      s8plain: 'J\u2019ai parlé avec IAra sur votre site et j\u2019aimerais échanger avec vous.',
+      s8close: 'Pouvez-vous m\u2019aider ?',
+      waOpen8: 'J\u2019ai ouvert WhatsApp avec un message prêt à relire et à envoyer. Je reste là si besoin.',
+      mailOpen8: 'J\u2019ai ouvert votre messagerie avec un message prêt à relire et à envoyer. Je reste là si besoin.'
+    },
+    {
+      'F01.01': { f: 'Transformation par l\u2019IA', v: 'évaluer', p: '#/solucoes/transformacao-com-ia' },
+      'F01.02': { f: 'Formation en entreprise', v: 'échanger sur', p: '#/solucoes/aprendizagem-corporativa' },
+      'F01.03': { f: 'Produits numériques', v: 'échanger sur', p: '#/solucoes/produtos-digitais' },
+      'F01.04': { f: 'Opérations de connaissance', v: 'évaluer', p: '#/solucoes/operacoes-de-conhecimento' },
+      'F01.05': { f: 'Innovation et R&D', v: 'évaluer', p: '#/solucoes/inovacao-pdi' },
+      'F01.06': { f: 'Teduc Business', v: 'échanger sur', p: '#/solucoes', cat: 1 },
+      'F02.01': { f: 'Formation', v: 'échanger sur', p: '#/formacao', edu: 1 },
+      'F02.02': { f: 'Formation', v: 'échanger sur', p: '#/formacao', edu: 1 },
+      'F02.03': { f: 'Formation', v: 'échanger sur', p: '#/formacao', edu: 1 },
+      'F02.04': { f: 'Formation', v: 'échanger sur', p: '#/formacao', edu: 1, cat: 1 },
+      'F03.01': { f: 'Teduc Public', v: 'échanger sur', p: '#/setor-publico', pub: 1 },
+      'F03.02': { f: 'Teduc Public', v: 'échanger sur', p: '#/setor-publico', pub: 1 },
+      'F03.03': { f: 'Teduc Public', v: 'évaluer', p: '#/setor-publico', pub: 1 },
+      'F04.01': { f: 'Partenariats', v: 'évaluer', p: '#/ecossistema', mail: 1 },
+      'F04.02': { f: 'Partenariats', v: 'évaluer', p: '#/ecossistema', mail: 1 },
+      'F04.03': { f: 'Partenariats', v: 'évaluer', p: '#/ecossistema', mail: 1 },
+      'F05.01': { f: 'le Réseau de spécialistes', v: 'recevoir', p: '#/contato', mail: 1 },
+      'F05.02': { f: 'le Réseau de spécialistes', v: 'recevoir', p: '#/contato', mail: 1 },
+      'F06.01': { f: 'assistance', v: 'vous aider sur', p: '#/contato', sup: 1 },
+      'F06.02': { f: 'assistance', v: 'vous aider sur', p: '#/contato', sup: 1 },
+      'F06.03': { f: 'assistance', v: 'vous aider sur', p: '#/contato', sup: 1 },
+      'F06.04': { f: 'assistance', v: 'vous aider sur', p: '#/contato', sup: 1 },
+      'F07.01': { f: 'Produits Teduc', v: 'échanger sur', p: '#/produtos', prod: 1 }
+    },
+    {
+      pt: [
+        { l: 'Solutions pour les entreprises', g: 'F01' },
+        { l: 'Cours et formations', g: 'F02' },
+        { l: 'Projets pour le secteur public', g: 'F03' },
+        { l: 'Produits Teduc', g: 'F07' },
+        { l: 'Autres sujets', g: '+' }
+      ],
+      more: [
+        { l: 'Assistance', g: 'F06' },
+        { l: 'Partenariats', g: 'F04' },
+        { l: 'Réseau de spécialistes', g: 'F05' }
+      ]
+    },
+    [
+      { rx: /formation en ia|formation (à|a) l.ia|cours d.ia|apprendre l.ia/i,
+        q: 'Cette formation est-elle pour vous ou pour une équipe ?',
+        o: [{ l: 'Pour moi', s: 'F02.04' }, { l: 'Pour une équipe', s: 'F01.02' },
+            { l: 'Pour un réseau public', s: 'F03.01' }] },
+      { rx: /je veux une plateforme|nous voulons une plateforme|besoin d.une plateforme/i,
+        q: 'Souhaitez-vous développer une plateforme ou utiliser un produit Teduc ?',
+        o: [{ l: 'Développer', s: 'F01.03' }, { l: 'Utiliser un produit Teduc', s: 'F07.01' }] },
+      { rx: /acheter (le |un )?cours|acheter la formation/i,
+        q: 'Quel cours souhaitez-vous acheter ?',
+        o: [{ l: 'Voir les formations', s: 'F02.04' }] },
+      { rx: /probl[èe]me avec teduc|j.ai un probl[èe]me/i,
+        q: 'Avez-vous besoin d\u2019assistance, ou souhaitez-vous parler d\u2019une prestation ?',
+        o: [{ l: 'Assistance', s: 'F06.01' }, { l: 'Une prestation', s: 'F01.06' }] }
+    ]);
+
+  /* ---------------------------------------------------------------------
+     Objeções e transições comerciais. Existiam só em português: quem
+     navegava nos outros idiomas e dizia "estou só pesquisando" recebia um
+     pedido de contexto, em vez da resposta que tira a pressão.
+     --------------------------------------------------------------------- */
+  var OBJ = {
+    en: [
+      { id: 'orcamento', rx: /quote without|without explaining everything|do i have to detail everything/i,
+        a: 'You can start with the objective and the rough scale. The team can tell you which information will be needed to assess your project.' },
+      { id: 'pesquisando', rx: /just (browsing|looking|researching)|only (browsing|looking)/i,
+        a: 'That is fine. I can show you the solution page so you can see the formats.' },
+      { id: 'fornecedor', rx: /already have a (supplier|vendor|provider|partner)|we work with someone else/i,
+        a: 'The conversation can start from one specific need: assessing a front, complementing the team, or weighing another option. Is any of those what you are after?' },
+      { id: 'diretoria', rx: /convince (the )?(board|leadership|management)|take it to the board|justify internally/i,
+        a: 'I can put the objective and the reason to assess the solution into a few lines. If it fits, the team can discuss feasibility and the conditions for the decision.' },
+      { id: 'reuniao', rx: /schedule a (meeting|call)|book a (meeting|call|time)/i,
+        a: 'I can open Teduc\u2019s channel so you can agree a time with the team.' },
+      { id: 'numero', rx: /(do not|don.t) want to (give|leave|share) my (number|phone|contact)/i,
+        a: 'You can carry on here, or open the official channel whenever you prefer.' },
+      { id: 'repetiu', rx: /i (already )?(said|told you)|you already asked/i, a: '' }
+    ],
+    es: [
+      { id: 'orcamento', rx: /presupuesto sin|sin explicar todo|tengo que detallar todo/i,
+        a: 'Puedes empezar con el objetivo y la escala aproximada. El equipo puede decirte qué información hará falta para evaluar tu proyecto.' },
+      { id: 'pesquisando', rx: /solo estoy (mirando|viendo|investigando)|s[óo]lo estoy mirando|solo miro/i,
+        a: 'Está bien. Puedo mostrarte la página de la solución para que conozcas los formatos.' },
+      { id: 'fornecedor', rx: /ya tengo (un )?proveedor|ya trabajo con (otra|otro)|ya tenemos socio/i,
+        a: 'La conversación puede partir de una necesidad específica: evaluar un frente, complementar al equipo o entender otra opción. ¿Buscas alguna de esas posibilidades?' },
+      { id: 'diretoria', rx: /convencer a la direcci[óo]n|presentar a la directiva|justificar internamente/i,
+        a: 'Puedo organizar en pocas líneas el objetivo y el motivo para evaluar la solución. Si tiene sentido, el equipo puede conversar sobre viabilidad y condiciones para la decisión.' },
+      { id: 'reuniao', rx: /agendar una reuni[óo]n|concertar una reuni[óo]n|agendar una llamada/i,
+        a: 'Puedo abrir el canal de Teduc para que acuerdes un horario con el equipo.' },
+      { id: 'numero', rx: /no quiero (dejar|dar) mi (n[úu]mero|tel[ée]fono|contacto)/i,
+        a: 'Puedes seguir por aquí, o abrir el canal oficial cuando prefieras.' },
+      { id: 'repetiu', rx: /ya (te )?lo dije|ya lo coment[ée]|ya preguntaste eso/i, a: '' }
+    ],
+    fr: [
+      { id: 'orcamento', rx: /devis sans|sans tout expliquer|dois-je tout d[ée]tailler/i,
+        a: 'Vous pouvez commencer par l\u2019objectif et l\u2019échelle approximative. L\u2019équipe pourra dire quelles informations seront nécessaires pour évaluer votre projet.' },
+      { id: 'pesquisando', rx: /je (regarde|me renseigne) (seulement|juste)|juste un coup d.oeil/i,
+        a: 'Très bien. Je peux vous montrer la page de la solution pour que vous en voyiez les formats.' },
+      { id: 'fornecedor', rx: /j.ai d[ée]j[àa] un (prestataire|fournisseur|partenaire)|nous travaillons d[ée]j[àa] avec/i,
+        a: 'L\u2019échange peut partir d\u2019un besoin précis : évaluer un volet, compléter l\u2019équipe ou considérer une autre option. Est-ce l\u2019une de ces possibilités ?' },
+      { id: 'diretoria', rx: /convaincre la direction|pr[ée]senter [àa] la direction|justifier en interne/i,
+        a: 'Je peux résumer en quelques lignes l\u2019objectif et la raison d\u2019évaluer la solution. Si cela a du sens, l\u2019équipe peut échanger sur la faisabilité et les conditions de la décision.' },
+      { id: 'reuniao', rx: /(planifier|organiser|caler) une r[ée]union|prendre rendez-vous/i,
+        a: 'Je peux ouvrir le canal de Teduc pour que vous conveniez d\u2019un horaire avec l\u2019équipe.' },
+      { id: 'numero', rx: /je ne veux pas (laisser|donner) mon (num[ée]ro|t[ée]l[ée]phone|contact)/i,
+        a: 'Vous pouvez continuer ici, ou ouvrir le canal officiel quand vous le souhaitez.' },
+      { id: 'repetiu', rx: /je (vous )?l.ai d[ée]j[àa] dit|vous l.avez d[ée]j[àa] demand[ée]/i, a: '' }
+    ]
+  };
+  var JA = { en: 'You are right, I already have that.',
+             es: 'Tienes razón, ya lo tengo.',
+             fr: 'Vous avez raison, je l\u2019ai déjà.' };
+  ['en', 'es', 'fr'].forEach(function (l) {
+    if (NS.T[l]) NS.T[l].ui.already = JA[l];
+    if (NS.v4add) NS.v4add(l, null, null, null, OBJ[l]);
+  });
+})();
+
+/* =========================================================================
    Base de conhecimento — seção 4 do roteiro v2.
    Dezenove registros que faltavam para cobrir as perguntas frequentes. Cada um
    pode ser acionado direto, sem passar pelo menu. S01–S10 já cobriam o resto.
@@ -2164,7 +2889,7 @@
            fr: 'Tedoo est la plateforme d\u2019apprentissage de Teduc. Elle relie les expériences éducatives à l\u2019enregistrement de ce que les personnes mettent en pratique.' },
       go: '#/produtos' },
 
-    { id: 'S24', st: 'approved', st2: 'tedoo', w: 'tedoo ai camada ia plataforma ai layer capa ia couche ia',
+    { id: 'S24', st: 'approved', st2: 'tedoo ai', w: 'tedoo ai camada ia plataforma ai layer capa ia couche ia',
       a: { pt: 'Tedoo AI é a camada de IA do Tedoo. Seu papel e seus limites dependem da aplicação dentro do ambiente de aprendizagem.',
            en: 'Tedoo AI is Tedoo\u2019s AI layer. Its role and its limits depend on the application inside the learning environment.',
            es: 'Tedoo AI es la capa de IA de Tedoo. Su papel y sus límites dependen de la aplicación dentro del entorno de aprendizaje.',
@@ -2231,7 +2956,7 @@
   var FLOWS = [
     { id: 'F01', w: 'empresa empresas negocio corporativ company business entreprise mi empresa nossa equipe operacao societe compania firma mon entreprise our team equipo operation', sub: [
       { id: 'F01.01', w: 'ia inteligencia artificial automacao automatiz agente processo workflow fluxo automation automat automatis automatiz intelligence artificielle agent agents processus proceso tache tarea task', st: 'automatizar automatiser automatizacion automation workflow', tags: ['processo', 'hoje', 'resultado'] },
-      { id: 'F01.02', w: 'formacao corporativa treinamento capacitacao colaboradores training apprentissage equipe corporate upskilling reskilling team training formation entreprise capacitacion equipo plantilla staff', tags: ['resultado', 'publico', 'tamanho'] },
+      { id: 'F01.02', st: 'privada particular colaboradores funcionarios nossa empresa nossa escola', w: 'formacao corporativa trein capacit colaboradores training apprentissage equipe time pessoal corporate upskilling reskilling team training formation entreprise capacitacion equipo plantilla staff', tags: ['resultado', 'publico', 'tamanho'] },
       { id: 'F01.03', w: 'produto digital aplicativo app mvp prototipo product produit producto desenvolver desenvolvimento criar construir sistema plataforma application software plateforme aplicacion desarrollo developpement build an app', st: 'mvp prototipo prototype prototipado', tags: ['estagio', 'problema', 'publico'] },
       { id: 'F01.04', w: 'conteudo conteudos avaliacao avaliacoes material questoes editorial content assessment contenido contenu contenus evaluation evaluations question questions banque banco items materiel', tags: ['material', 'publico', 'prazo'] },
       { id: 'F01.05', w: 'pesquisa inovacao experimento piloto prova de conceito research innovation recherche investigacion proof concept pilot pilote piloto experiment experiences hypothese hipotesis recherche appliquee', st: 'piloto pilote hipotese hipotesis hypothese', tags: ['hipotese', 'estagio', 'parceiros'] },
@@ -2244,12 +2969,12 @@
       { id: 'F02.04', w: 'orientacao carreira transicao mentoria guidance orientation orientacion career transition reconversion mentoring mentorat asesoramiento professionnel', st: 'carreira career carriere carrera mentoria mentoring mentorat', tags: ['area', 'carreira'] }
     ] },
     { id: 'F03', w: 'publico governo prefeitura secretaria municipio estado ministerio institucional public gobierno government gouvernement municipalite municipio prefecture ministry ministere secteur sector', sub: [
-      { id: 'F03.01', w: 'programa educacional rede escolar professores alunos escola educational programme escuela teachers enseignants docentes students eleves estudiantes school ecole red publica', tags: ['publico', 'instituicao', 'objetivo'] },
+      { id: 'F03.01', st: 'secretaria secretarias prefeitura municipio estadual rede publica', w: 'programa educacional rede escolar professores alunos escola educational programme escuela teachers enseignants docentes students eleves estudiantes school ecole red publica', tags: ['publico', 'instituicao', 'objetivo'] },
       { id: 'F03.02', w: 'transformacao digital ia publica servico publico processo institucional digital transformation innovation publique innovacion publica service public servicio publico modernisation', tags: ['processo', 'necessidade'] },
       { id: 'F03.03', w: 'edital editais licitacao chamamento pregao concorrencia public call appel offres convocatoria tender tenders bid bids appel offre licitacion marche public rfp', st: 'edital editais licitacao licitacion tender pregao', tags: ['link', 'objeto', 'prazo'] }
     ] },
     { id: 'F04', w: 'parceria parcerias parceiro aliança alianza partnership partenariat colaboracao conjunto collabor coopera partner partners socio socios allie allies cooperation collaboration', sub: [
-      { id: 'F04.01', w: 'comercial revenda canal representante distribuidor commercial ventas reseller distribution commission indication referral apporteur affaires', st: 'revenda reseller comissao commission distribuidor', tags: ['setor', 'oportunidade'] },
+      { id: 'F04.01', w: 'comercial revenda canal representante distribuidor commercial ventas reseller distribution commission indication referral apporteur affaires', st: 'parceria parcerias partnership alianza partenariat revenda reseller comissao commission distribuidor', tags: ['setor', 'oportunidade'] },
       { id: 'F04.02', st: 'universidade university universite universidad fundacao foundation fondation', w: 'institucional universidade fundacao instituto associacao institutional institucion university universite universidad foundation fondation institut cooperation academique', tags: ['objetivo', 'instituicao'] },
       { id: 'F04.03', w: 'tecnologia startup integracao api solucao technology technologie innovacion tecnologica integration integrer integrar cocreation cocriacion tech partner ventures', tags: ['solucao', 'complemento'] }
     ] },
@@ -2273,7 +2998,7 @@
      status 'draft'    = seed.json do pacote, approved_by null. Bloqueado.
      'until'           = validade. Vencido também bloqueia (CT23). */
   var KB = [
-    { id: 'S01', st: 'approved', st2: 'teduc', w: 'teduc quem somos sobre institucional about quienes propos ecossistema',
+    { id: 'S01', st: 'approved', st2: 'teduc', w: 'teduc somos sobre institucional about quienes propos ecossistema',
       a: { pt: 'A Teduc é um ecossistema de educação e tecnologia. Reúne formação, estratégia, inteligência artificial e desenvolvimento de produto no mesmo lugar, para que pessoas, empresas e instituições públicas passem da intenção à entrega.',
            en: 'Teduc is an education and technology ecosystem. It brings together learning, strategy, artificial intelligence and product development in one place, so that people, companies and public institutions move from intention to delivery.',
            es: 'Teduc es un ecosistema de educación y tecnología. Reúne formación, estrategia, inteligencia artificial y desarrollo de producto en el mismo lugar, para que personas, empresas e instituciones públicas pasen de la intención a la entrega.',
@@ -2394,11 +3119,14 @@
   }
   /* Pontua por palavra inteira ou prefixo de 4+ letras, nunca por pedaço solto:
      sem isso "que" dentro de "quero" contaria como acerto. */
-  function score(n, words) {
+  function score(n, words, strongList) {
     var toks = n.split(/[^a-z0-9]+/).filter(Boolean), c = 0;
     (words || '').split(' ').forEach(function (w) {
       if (w.length < 2) return;
       if (w.length === 2) {
+        /* "ia" sozinho não identifica assunto nenhum: só conta onde o próprio
+           termo é decisivo, nunca na lista geral de palavras. */
+        if (!strongList) return;
         for (var z = 0; z < toks.length; z++) if (toks[z] === w) { c += 0.8; return; }
         return;
       }
@@ -2425,21 +3153,23 @@
   function isDef(text) { return RX_DEF.test(norm(text)); }
   function isInfo(text) {
     var n = norm(text);
-    return RX_INFO.test(n) && n.split(/\s+/).length <= 14;
+    if (RX_INFO.test(n) && n.split(/\s+/).length <= 14) return true;
+    /* "e o tedoo ai?" também é pergunta */
+    return /\?\s*$/.test(text) && n.split(/\s+/).length <= 8;
   }
 
-  function detect(text) {
+  function detect(text, minimo) {
     var n = norm(text), best = null, bs = 0;
     FLOWS.forEach(function (f) {
       var fsc = score(n, f.w);
       f.sub.forEach(function (s) {
         /* um termo decisivo vale por dois comuns: frases curtas em outros
            idiomas trazem só ele */
-        var sc = score(n, s.w) + 0.4 * fsc + (s.st ? 1.5 * score(n, s.st) : 0);
+        var sc = score(n, s.w) + 0.4 * fsc + (s.st ? 1.5 * score(n, s.st, 1) : 0);
         if (sc > bs) { bs = sc; best = { f: f, s: s, score: sc }; }
       });
     });
-    return bs >= 2 ? best : null;
+    return bs >= (minimo || 2) ? best : null;
   }
 
   /* ---- guardas ---- */
@@ -2559,7 +3289,7 @@
     var n = norm(text), best = null, bs = 0, blocked = false;
     KB.forEach(function (k) {
       /* numa pergunta de definição, o termo que nomeia o registro pesa mais */
-      var sc = score(n, k.w) + (def && k.st2 ? 1.5 * score(n, k.st2) : 0);
+      var sc = score(n, k.w) + (def && k.st2 ? 1.5 * score(n, k.st2, 1) : 0);
       if (sc > bs) {
         if (ok(k)) { bs = sc; best = k; blocked = false; }
         else if (sc >= 2) { bs = sc; best = null; blocked = true; }
@@ -2692,9 +3422,20 @@
     el.panel.querySelector('.ia-sub').textContent = t('role');
     el.panel.querySelector('.ia-min').setAttribute('aria-label', t('min'));
     el.panel.querySelector('.ia-close').setAttribute('aria-label', t('close'));
-    el.panel.querySelector('.ia-human').textContent = t('human');
-    el.panel.querySelector('.ia-menu').textContent = t('menu');
-    el.panel.querySelector('.ia-clear').textContent = t('endIt');
+    /* ícone à esquerda do rótulo: a ação é reconhecida antes de ser lida */
+    var ICON = {
+      human: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 9.5a6.5 6.5 0 0 1-9.4 5.8L3 16.5l1.3-4.3A6.5 6.5 0 1 1 17 9.5Z"/></svg>',
+      menu: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5h5v5h-5zM11.5 4.5h5v5h-5zM3.5 12.5h5v5h-5zM11.5 12.5h5v5h-5z"/></svg>',
+      clear: ''
+    };
+    function rotulo(sel, icone, texto) {
+      var b = el.panel.querySelector(sel);
+      b.innerHTML = icone + '<span></span>';
+      b.querySelector('span').textContent = texto;
+    }
+    rotulo('.ia-human', ICON.human, t('human'));
+    rotulo('.ia-menu', ICON.menu, t('menu'));
+    rotulo('.ia-clear', ICON.clear, t('endIt'));
     el.panel.querySelector('.ia-note').textContent = t('note');
     el.panel.querySelector('label.ia-sr').textContent = t('ph');
     el.in.setAttribute('placeholder', t('ph'));
@@ -2740,6 +3481,16 @@
   function keyed(k) {
     if (!k) return null;
     if (k.indexOf('dz:') === 0) { for (var z0 = 0; z0 < DISAMB.length; z0++) if (DISAMB[z0].id === k.slice(3)) return DISAMB[z0].q[lang()] || DISAMB[z0].q.pt; return null; }
+    if (k === 'greet8') return t('greet') + ' ' + t('pick');
+    if (k.indexOf('q8:') === 0) { var a9 = NS.ask8 && NS.ask8(); return (a9 && a9[+k.slice(3)] && a9[+k.slice(3)].q) || null; }
+    if (k.indexOf('r8:') === 0) { var r9 = NS.v8 && NS.v8(k.slice(3)); if (!r9) return null;
+      return t(r9.sup ? 'lineSup' : r9.prod ? 'lineProd' : r9.pub ? 'linePubBare' : 'lineBare').replace('{f}', r9.f); }
+    if (k.indexOf('w:') === 0) { var w0 = NS.v4 && NS.v4(k.slice(2)); return w0 ? w0.r : null; }
+    if (k.indexOf('z:') === 0) { var p1 = k.slice(2).split('#'), w1 = NS.v4 && NS.v4(p1[0]); return (w1 && w1.z[+p1[1]]) || null; }
+    if (k.indexOf('inv:') === 0) { var w2 = NS.v4 && NS.v4(k.slice(4)); if (!w2) return null;
+      return t('invite2').replace('{f}', w2.fr).replace('{d}', w2.dec) + ' ' + t('inviteAsk'); }
+    if (k.indexOf('ob:') === 0) { var ob = NS.obj && NS.obj(); if (!ob) return null;
+      for (var oz = 0; oz < ob.length; oz++) if (ob[oz].id === k.slice(3)) return ob[oz].a; return null; }
     if (k.indexOf('v:') === 0) { var v0 = NS.v2 && NS.v2(k.slice(2)); return v0 ? v0.f : null; }
     if (k.indexOf('vq:') === 0 || k.indexOf('va:') === 0) {
       var p0 = k.slice(k.indexOf(':') + 1).split('#');
@@ -2865,6 +3616,7 @@
   var Q = [], busy = false, waitUI = false, waiters = [];
   var REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
   function say(text, src, after, key) {
+    S.n8 = (S.n8 || 0) + 1;               /* cada fala da IAra conta */
     el.opts.innerHTML = '';                 /* some com as opções antigas */
     Q.push({ t: text, s: src || '', f: after, k: key || '' });
     pump();
@@ -2913,6 +3665,18 @@
   /* ===================== etapas ===================== */
   function stage() {
     if (S.stage === 'greet') {
+      var m8 = NS.menu8 && NS.menu8();
+      if (m8) {
+        /* v8: cinco atalhos, e o resto atrás de "Outros assuntos". */
+        var base = (S.allDoors ? m8.pt.filter(function (x) { return x.g !== '+'; }).concat(m8.more)
+                               : m8.pt);
+        chips(base.map(function (x) {
+          return x.g === '+'
+            ? { l: x.l, cls: 'mute', go: function () { S.allDoors = true; save(); stage(); } }
+            : { l: x.l, go: function () { pickFlow(x.g, true); } };
+        }), true);
+        return;
+      }
       var all = FLOWS.map(function (f) {
         return { l: fl(f.id), go: function () { pickFlow(f.id, true); } };
       });
@@ -2936,6 +3700,60 @@
       if (dd) chips(dd.o.map(function (o) {
         return { l: o.l[lang()] || o.l.pt, go: function () { S.stage = 'greet'; pickSub(o.s); } };
       }), true);
+    } else if (S.stage === 'ask8') {
+      var aa = NS.ask8 && NS.ask8(), q8 = aa && aa[S.asked8 - 1];
+      if (q8) chips(q8.o.map(function (o) {
+        return { l: o.l, go: function () { S.stage = 'greet'; pickSub(o.s); } };
+      }).concat([{ l: t('human'), cls: 'mute', go: function () { human(); } }]), true);
+    } else if (S.stage === 'qa8') {
+      var vq = NS.v2 && NS.v2(S.sub), rq = NS.v8 && NS.v8(S.sub), cq8 = [];
+      if (vq) vq.q.slice(0, 4).forEach(function (par, i) {
+        cq8.push({ l: par[0], go: function () { answerQ(i); } });
+      });
+      cq8.push({ l: t('waBtn'), go: function () { sendWa(); } });
+      cq8.push({ l: t('mailBtn'), go: function () { sendMail(); } });
+      if (rq && rq.p && !rq.sup) cq8.push({ l: t('seePage').replace('{f}', rq.f), cls: 'mute',
+        go: function () { goPage(rq.p); } });
+      chips(cq8, true);
+    } else if (S.stage === 'done8') {
+      var rr = NS.v8 && NS.v8(S.sub), c8 = [];
+      if (!rr && S.kbGo) {
+        /* a resposta da base aponta para uma página: nomear a frente dela */
+        var tb8 = NS.T[lang()], nome = '';
+        if (tb8 && tb8.v8) for (var pk in tb8.v8) if (tb8.v8[pk].p === S.kbGo) { nome = tb8.v8[pk].f; break; }
+        rr = { f: nome, p: S.kbGo };
+      }
+      if (rr && rr.mail) {
+        c8.push({ l: t('mailBtn'), go: function () { sendMail(); } });
+        c8.push({ l: t('waBtn'), go: function () { sendWa(); } });
+      } else {
+        c8.push({ l: t('waBtn'), go: function () { sendWa(); } });
+        c8.push({ l: t('mailBtn'), go: function () { sendMail(); } });
+      }
+      if (rr && rr.p && !rr.sup) c8.push({
+        l: rr.f ? t('seePage').replace('{f}', rr.f) : t('seeSite'), cls: 'mute',
+        go: function () { goPage(rr.p); } });
+      chips(c8, true);
+    } else if (S.stage === 'qual') {
+      var w4 = NS.v4 && NS.v4(S.sub), cz = [];
+      var v4q = NS.v2 && NS.v2(S.sub);
+      if (v4q) v4q.q.slice(0, 3).forEach(function (pair, i) {
+        cz.push({ l: pair[0], go: function () { answerQ(i); } });
+      });
+      cz.push({ l: t('skip'), cls: 'mute', go: function () { S.zi++; save(); ask4(); } });
+      cz.push({ l: t('human'), go: function () { human(); } });
+      chips(cz, true);
+    } else if (S.stage === 'invite') {
+      var wi = NS.v4 && NS.v4(S.sub), ci = [];
+      ci.push({ l: t('inviteYes'), go: function () { S.qual = 'contato'; save(); buildSummary(); } });
+      if (wi) wi.ac.forEach(function (a) {
+        ci.push({ l: t(a), go: function () { a === 'chans2' ? human() : goPage(wi.go); } });
+      });
+      ci.push({ l: t('inviteNo'), go: function () {
+        S.noInvite = S.noInvite || {}; S.noInvite[S.sub] = 1;
+        sayk('declined'); S.stage = 'qa'; save(); ui();
+      } });
+      chips(ci, true);
     } else if (S.stage === 'qa') {
       var v = NS.v2 && NS.v2(S.sub), cq = [];
       if (v) v.q.forEach(function (pair, i) {
@@ -3005,8 +3823,17 @@
     hide();
   }
   function greet() {
+    if (NS.menu8 && NS.menu8()) {
+      /* apresentação e convite em bolhas separadas: a leitura respira */
+      sayk('greet');
+      var gw = t('greet2');
+      if (gw && gw !== 'greet2') sayk('greet2');
+      sayk('pick', chime);
+      S.stage = 'greet'; save(); ui(); return;
+    }
     sayk('greet');
-    sayk('greet2');
+    var g2 = t('greet2');
+    if (g2 && g2 !== 'greet2') sayk('greet2');
     sayk('pick', chime);     /* um único sinal, ao fim da apresentação */
     S.stage = 'greet'; save(); ui();
   }
@@ -3020,12 +3847,23 @@
 
   function pickSub(id, echo) {
     var r = sub(id); if (!r) return;
+    if (S.sub !== id) { S.n8 = 0; S.kbGo = ''; }   /* pedido novo, contagem nova */
     S.flow = r.f.id; S.sub = id; S.step = 0; S.stage = 'ask'; save();
     if (echo) push('me', fl(id), '', 'f:' + id);
-    var v = NS.v2 && NS.v2(id);
+    var r8 = NS.v8 && NS.v8(id);
+    if (r8) { show8(id, r8); return; }
+    var w = NS.v4 && NS.v4(id), v = NS.v2 && NS.v2(id);
+    if (w) {
+      /* v4: responder primeiro, com até duas frases, e só então perguntar o
+         que muda o atendimento. Suporte e candidatura não qualificam. */
+      say(w.r, '', null, 'w:' + id);
+      S.zi = 0; S.qual = w.sup ? 'suporte' : 'info'; save();
+      if (w.sup || !w.z.length) { S.stage = 'qa'; save(); ui(); return; }
+      S.stage = 'qual'; save();
+      ask4();
+      return;
+    }
     if (v) {
-      /* v2: a conversa precisa produzir algo útil antes de qualquer convite.
-         A primeira resposta já é conteúdo, e as dúvidas da frente ficam à mão. */
       say(v.f, '', null, 'v:' + id);
       S.stage = 'qa'; save(); ui();
       return;
@@ -3038,12 +3876,111 @@
     nextQ();
   }
 
+  /* A equipe recebe o assunto e as palavras da pessoa, nada mais. */
+  function plain8() {
+    var ctx = S.sub && NS.v8 && NS.v8(S.sub) ? NS.v8(S.sub).f : '';
+    var L = [t('s8hi'), ''];
+    L.push(ctx ? t('s8about').replace('{x}', ctx) : t('s8plain'));
+    var ditas = S.log.filter(function (m) { return m.r === 'me' && (m.t || '').trim().length > 3; })
+                     .slice(-2).map(function (m) { return m.t.trim(); });
+    if (ditas.length) ditas.forEach(function (d) { L.push(d); });
+    L.push('', t('s8close'));
+    return L.join('\n');
+  }
+
+  /* v8: nomear o dado que falta e entregar o canal, sem reter nada. */
+  var RX_BUY  = /\b(comprar|compra|adquirir|inscrever|inscri[çc][ãa]o|me inscrevo|matricular|matr[íi]cula|assinar)\b/i;
+  var RX_WHEN = /\b(data|datas|calend[áa]rio|quando (come[çc]a|abre|ser[áa]|tem)|pr[óo]xima turma|turma nova|j[áa] tem data)\b/i;
+  var RX_CHAN = /\b(whats ?app|whatsapp|zap|e-?mail|email|contato|telefone)\b/i;
+  function gap8(key) {
+    /* nomear a lacuna sem deixar a pessoa no vazio */
+    var ponte = (key === 'mailIs' || key === 'waIs' || S.bridged === 'gap') ? '' : ' ' + t('bridgeGap');
+    if (key !== 'mailIs' && key !== 'waIs') S.bridged = 'gap';
+    say(t(key) + ponte, '', null, key);
+    S.stage = 'done8'; save(); ui();
+  }
+
+  /* v8: indicar a frente e mostrar a ação na mesma resposta. Uma frase. */
+  function show8(id, r8) {
+    var v = NS.v2 && NS.v2(id);
+    var key = r8.sup ? 'lineSup' : r8.prod ? 'lineProd'
+            : r8.pub ? 'linePubBare' : 'lineBare';
+    var ind = t(key).replace('{f}', r8.f).replace('{v}', r8.v);
+    /* explicar primeiro, com o que o site diz; a indicação vem depois */
+    var txt = v ? v.f + ' ' + ind : ind;
+    if (!v && S.bridged !== id) txt += ' ' + t('bridge');
+    S.bridged = id;
+    say(txt, '', null, 'r8:' + id);
+    S.stage = v ? 'qa8' : 'done8'; save(); ui();
+  }
+  /* o assunto, nas palavras da pessoa, para a frase citar */
+  function said8() {
+    var best = '';
+    S.log.forEach(function (m) {
+      if (m.r !== 'me') return;
+      var s = (m.t || '').trim();
+      if (s.length < 10 || s.length > 90) return;
+      if (fl(S.sub) === s) return;
+      if (s.length > best.length) best = s;
+    });
+    if (!best) return '';
+    best = best.replace(/[.?!]+$/, '')
+               .replace(/^(quero|queria|gostaria de|preciso de|preciso|procuro|busco)\s+/i, '');
+    /* "somos uma secretaria e queremos..." não encaixa depois de "sobre": aí a
+       frase usa a forma curta, sem citar. */
+    if (/^(somos|temos|estamos|sou|tenho|estou|a gente|nossa|nosso|meu|minha|eu)\b/i.test(best)) return '';
+    if (/\b(e|mas|porque|que)\b.*\b(queremos|queria|quero|precisamos)\b/i.test(best)) return '';
+    return best.charAt(0).toLowerCase() + best.slice(1);
+  }
+
+  /* Uma pergunta de contexto por turno, e nunca a que já foi respondida. */
+  function ask4() {
+    var w = NS.v4 && NS.v4(S.sub); if (!w) return;
+    if (S.zi >= w.z.length || S.zi >= 3) { invite(); return; }
+    say(w.z[S.zi], '', null, 'z:' + S.sub + '#' + S.zi);
+    S.stage = 'qual'; save(); ui();
+  }
+
+  /* O convite dá o motivo concreto: o que a pessoa disse e que decisão a
+     equipe pode avaliar com ela. */
+  function invite() {
+    var w = NS.v4 && NS.v4(S.sub);
+    if (!w || w.sup || (S.noInvite && S.noInvite[S.sub])) {
+      S.stage = 'qa'; save(); ui(); return;
+    }
+    S.qual = 'pronto'; S.stage = 'invite'; save();
+    var said = lastSaid();
+    var txt = (said ? t('invite1').replace('{x}', said) + ' ' : '') +
+              t('invite2').replace('{f}', w.fr).replace('{d}', w.dec) + ' ' + t('inviteAsk');
+    say(txt, '', null, 'inv:' + S.sub);
+    ui();
+  }
+  /* O convite cita o que a pessoa contou de mais substantivo, não a última
+     resposta curta: "preparar propostas" diz mais que "o tempo". */
+  function lastSaid() {
+    var best = '';
+    S.log.forEach(function (m) {
+      if (m.r !== 'me') return;
+      var s = (m.t || '').trim();
+      if (s.length < 14 || s.length > 120) return;
+      if (fl(S.sub) === s) return;               /* rótulo de menu não conta */
+      if (s.length > best.length) best = s;
+    });
+    return best ? best.charAt(0).toLowerCase() + best.slice(1).replace(/[.?!]+$/, '') : '';
+  }
+
   /* Responde uma das dúvidas da frente, sem sair do assunto. */
   function answerQ(i) {
     var v = NS.v2 && NS.v2(S.sub); if (!v || !v.q[i]) return;
     push('me', v.q[i][0], '', 'vq:' + S.sub + '#' + i);
     say(v.q[i][1], '', null, 'va:' + S.sub + '#' + i);
     S.asked = (S.asked || 0) + 1;
+    if (NS.menu8 && NS.menu8()) {
+      S.stage = 'qa8';
+      /* quem já perguntou duas vezes tem dúvida de verdade: convidar sem pressa */
+      if (S.asked === 2 && S.bridged !== 'ask') { S.bridged = 'ask'; sayk('bridge'); }
+      save();
+    }
     ui();
   }
   /* Texto livre dentro de uma frente: procura entre as dúvidas dela antes de
@@ -3169,24 +4106,132 @@
     if (RX_INTERNALS.test(text)) { sayk('internals'); ui(); return; }
     /* v2: falta de preço não é motivo para encaminhar. Explicar o que forma o
        investimento já é uma resposta útil. */
+    if (RX_PRICE.test(text) && NS.menu8 && NS.menu8()) {
+      var hp = detect(text);
+      if (hp && hp.score >= 2) { S.sub = hp.s.id; S.flow = hp.f.id; }
+      gap8('noPrice8'); return;
+    }
     if (RX_PRICE.test(text)) {
       var ph = detect(text);
       if (ph && ph.s.id !== S.sub) { pickSub(ph.s.id); sayk('priceHow'); return; }
       if (!S.sub) { sayk('priceWhich'); ui(); return; }
       sayk('priceHow'); ui(); return;
     }
-    if (RX_OFFER.test(text)) { sayk('oferta'); ui(); return; }
+    if (RX_OFFER.test(text)) {
+      /* no v8 a resposta é curta: nomear a lacuna e dar o canal */
+      if (NS.menu8 && NS.menu8()) {
+        var ho = detect(text);
+        if (ho && ho.score >= 2) { S.sub = ho.s.id; S.flow = ho.f.id; }
+        gap8('noDate'); return;
+      }
+      sayk('oferta'); ui(); return;
+    }
     /* "Pedido explícito por pessoa: mostrar contato direto no mesmo turno." */
-    if (RX_HUMAN.test(text)) { toHuman(); return; }
+    if (RX_HUMAN.test(norm(text)) || RX_HUMAN.test(text)) { toHuman(); return; }
+
+    /* "me passa o whatsapp" é pedido de canal, não busca no catálogo */
+    if (NS.menu8 && NS.menu8() && RX_CHAN.test(text)) {
+      gap8(/e-?mail/i.test(text) ? 'mailIs' : 'waIs'); return;
+    }
+
+    /* Sem oferta com link vigente, o v8 manda nomear a lacuna e mostrar o
+       canal. Vale para compra, inscrição, data e valor. */
+    if (NS.v8 && NS.menu8 && NS.menu8()) {
+      if (RX_BUY.test(text)) {
+        var hb = detect(text);
+        if (hb && hb.score >= 2) { S.sub = hb.s.id; S.flow = hb.f.id; }
+        gap8('noLink'); return;
+      }
+      if (RX_WHEN.test(text)) {
+        var hw = detect(text);
+        if (hw && hw.score >= 2) { S.sub = hw.s.id; S.flow = hw.f.id; }
+        gap8('noDate'); return;
+      }
+    }
+
+    /* Objeções e transições comerciais da seção 5: respondem e devolvem a
+       decisão para a pessoa, sem repetir o convite. */
+    var objs = NS.obj && NS.obj();
+    if (objs) for (var oi = 0; oi < objs.length; oi++) {
+      if (!objs[oi].rx.test(text)) continue;
+      if (objs[oi].id === 'repetiu') { sayk('already'); ui(); return; }
+      if (objs[oi].id === 'pesquisando' || objs[oi].id === 'numero') {
+        S.noInvite = S.noInvite || {}; if (S.sub) S.noInvite[S.sub] = 1;
+      }
+      say(objs[oi].a, (objs[oi].id === 'pesquisando' && S.sub && NS.v4(S.sub)) ? NS.v4(S.sub).go : '',
+          null, 'ob:' + objs[oi].id);
+      if (objs[oi].id === 'reuniao') { S.stage = 'done8'; S.kbGo = ''; save(); ui(); return; }
+      if (S.stage === 'qual') S.stage = 'qa';
+      save(); ui(); return;
+    }
+
+    /* v8: uma pergunta, e só quando ela muda o destino. Passado o limite de
+       respostas, a IAra entrega o destino em vez de perguntar. */
+    var a8 = NS.ask8 && NS.ask8();
+    if (a8 && !S.sub && !S.asked8) {
+      for (var ai = 0; ai < a8.length; ai++) {
+        if (!a8[ai].rx.test(text)) continue;
+        S.asked8 = ai + 1; S.stage = 'ask8'; save();
+        say(a8[ai].q, '', null, 'q8:' + ai);
+        ui(); return;
+      }
+    }
+
+    /* v8: "Um pedido distinto abre um novo percurso, sem repetir a saudação."
+       Reconhecer antes de qualquer outra coisa evita responder que não achou
+       no catálogo algo que a Teduc faz. */
+    if (NS.menu8 && NS.menu8() && S.stage !== 'ask8' && !isInfo(text)) {
+      /* sem assunto aberto, a pessoa está se aproximando aos poucos: aceitar
+         um sinal mais fraco evita responder que não encontrou. */
+      var hn = detect(text, S.sub ? 2 : 1.4);
+      if (hn && hn.s.id !== S.sub) { pickSub(hn.s.id); return; }
+    }
+
+    /* resposta escrita à pergunta do v8 */
+    if (S.stage === 'ask8') {
+      var ab = NS.ask8 && NS.ask8(), qb = ab && ab[S.asked8 - 1];
+      if (qb) {
+        var nb = norm(text), pick = null, bs8 = 0;
+        qb.o.forEach(function (o) {
+          var sc = score(nb, norm(o.l).replace(/[^a-z0-9 ]/g, ' '));
+          if (sc > bs8) { bs8 = sc; pick = o; }
+        });
+        if (pick && bs8 >= 1) { S.stage = 'greet'; pickSub(pick.s); return; }
+        var h8 = detect(text);
+        if (h8 && h8.score >= 2) { S.stage = 'greet'; pickSub(h8.s.id); return; }
+      }
+    }
+
 
     /* uma pergunta sobre um fato não é ambiguidade de caminho: pode ser algo
        que a Teduc não tem, e aí vale admitir o limite */
     if (!S.sub && S.stage !== 'switch') {
-      var dz = disamb(text);
+      var dz = (NS.ask8 && NS.ask8()) ? null : disamb(text);
       if (dz && (dz.info || !isInfo(text))) { askDisamb(dz); return; }
     }
 
     var hint = detect(text);
+
+    if ((S.stage === 'ask' || S.stage === 'qa' || S.stage === 'qual') && hint && hint.s.id !== S.sub && hint.score >= 2.2) {
+      S.pending = hint.s.id; S.stage = 'switch'; save();
+      say(t('switchQ').replace('{x}', fl(hint.s.id)), '', null, 'sw:' + hint.s.id);
+      ui(); return;
+    }
+
+    
+    /* resposta a uma pergunta de contexto: guarda e segue para a próxima */
+    if (S.stage === 'qual') {
+      var hq = qaHit(text);
+      if (hq >= 0) { say(NS.v2(S.sub).q[hq][1], '', null, 'va:' + S.sub + '#' + hq); ui(); return; }
+      S.qual = 'aval'; S.zi++; save();
+      ask4();
+      return;
+    }
+
+    if (S.stage === 'qa8') {
+      var hq8 = qaHit(text);
+      if (hq8 >= 0) { say(NS.v2(S.sub).q[hq8][1], '', null, 'va:' + S.sub + '#' + hq8); ui(); return; }
+    }
 
     /* dentro de uma frente, a dúvida pode já ter resposta pronta */
     if (S.stage === 'qa') {
@@ -3201,23 +4246,19 @@
     /* Pergunta de informação: entrega a definição em vez de abrir um caminho,
        e sem trocar o assunto que estiver aberto. */
     if (isInfo(text)) {
-      var ki = kbLook(text, isDef(text));
+      var ki = kbLook(text, isDef(text) || /\?\s*$/.test(text));
       if (ki.hit) {
         say(ki.hit.a[lang()] || ki.hit.a.pt, ki.hit.go || '', null, 'kb:' + ki.hit.id);
         if (ki.hit.go) S.lastLink = ki.hit.go;
+        /* v8: a resposta é útil, mas o próximo passo vem junto */
+        if (NS.menu8 && NS.menu8()) { S.kbGo = ki.hit.go || ''; S.stage = 'done8'; save(); }
         ui(); return;
       }
       if (ki.blocked) { sayk('blocked'); ui(); return; }
     }
 
     /* mudança de assunto no meio de um fluxo */
-    if ((S.stage === 'ask' || S.stage === 'qa') && hint && hint.s.id !== S.sub && hint.score >= 2.2) {
-      S.pending = hint.s.id; S.stage = 'switch'; save();
-      say(t('switchQ').replace('{x}', fl(hint.s.id)), '', null, 'sw:' + hint.s.id);
-      ui(); return;
-    }
-
-    /* respondendo a uma pergunta do fluxo */
+/* respondendo a uma pergunta do fluxo */
     if (S.stage === 'ask') {
       record(text);
       var k = kbLook(text);
@@ -3245,6 +4286,16 @@
       if (out) { push('bot', out, t('source')); ui(); }
       else {
         S.miss = (S.miss || 0) + 1;
+        if (NS.menu8 && NS.menu8()) {
+          S.miss = 0;
+          /* uma frase vaga não é um pedido fora do catálogo: é alguém sem
+             saber por onde começar. */
+          if (norm(text).split(/\s+/).filter(function (w) { return w.length > 2; }).length <= 3) {
+            S.sub = null; S.flow = null; S.stage = 'greet'; save();
+            sayk('vague8'); ui(); return;
+          }
+          gap8('noOffer'); return;
+        }
         if (S.miss >= 2) { S.miss = 0; push('bot', t('lost')); ui(); }
         else { push('bot', t('noKnow')); ui(); }   /* a equipe segue a um clique na barra */
       }
@@ -3253,6 +4304,11 @@
 
   /* ===================== encaminhamento ===================== */
   function toHuman() {
+    if (NS.menu8 && NS.menu8()) {
+      sayk('humanMsg');
+      S.stage = 'done8'; S.kbGo = ''; save(); ui();
+      return;
+    }
     S.stage = 'human'; save();
     sayk('humanMsg');
     ui();
@@ -3278,6 +4334,7 @@
   /* O resumo é uma mensagem que a pessoa envia, então soa como mensagem:
      saudação, uma linha de contexto, os pontos recolhidos e um fecho. */
   function plain() {
+    if (NS.menu8 && NS.menu8()) return plain8();
     var lg = lang(), L = [t('sumHello'), ''];
     var ctx = S.flow ? (fl(S.flow) + (S.sub ? ' \u203a ' + fl(S.sub) : '')) : '';
     L.push(ctx ? t('sumAbout').replace('{x}', ctx) : t('sumPlain'));
@@ -3330,12 +4387,14 @@
   function sendWa() {
     window.open(waUrl(), '_blank', 'noopener');
     chime();
-    push('sys', t('waOpen'), '', 'waOpen');   /* aberto, não enviado */
+    var kw = (NS.menu8 && NS.menu8()) ? 'waOpen8' : 'waOpen';
+    push('sys', t(kw), '', kw);   /* aberto, não enviado */
   }
   function sendMail() {
     window.location.href = mailUrl();
     chime();
-    push('sys', t('mailDone'), '', 'mailDone');
+    var km = (NS.menu8 && NS.menu8()) ? 'mailOpen8' : 'mailDone';
+    push('sys', t(km), '', km);
   }
   function clip(txt) {
     function fallback() {
@@ -3379,6 +4438,8 @@
   function hide() {
     el.panel.hidden = true; open = false;
     el.launch.setAttribute('aria-expanded', 'false');
+    /* quem navega por teclado precisa voltar ao ponto de partida */
+    try { el.launch.focus({ preventScroll: true }); } catch (e) { el.launch.focus(); }
   }
 
   function tease() {
